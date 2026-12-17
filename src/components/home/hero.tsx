@@ -1,177 +1,263 @@
 "use client";
+
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, ArrowRight, Pause, Play } from "lucide-react";
+import { useSiteState } from "@/components/providers/site-state";
 import { SmartImage } from "@/components/ui/smart-image";
-import { media } from "@/lib/content/media";
+import { HERO_EXPERIENCES, type HeroExperienceConfig } from "@/lib/content/editorial";
 import type { Destination, MediaAsset } from "@/lib/content/types";
+import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import type { MapSlug } from "./kerala-map-data";
 import { RouteOrb } from "./route-orb";
 
-const SLIDE_MS = 7000;
-const EXPERIENCES = [
-  { key: "backwater", name: "Backwater Voyages", image: media.backwaters2 },
-  { key: "gala", name: "Destination Galas", image: media.weddingStage },
-  { key: "munnar", name: "Munnar Highlands", image: media.munnar },
-  { key: "coastal", name: "Coastal Escapes", image: media.varkala },
-] as const;
-
-/** One parallax layer: moves opposite the pointer, scaled by depth. */
-function Layer({ x, y, depth, className, children }: { x: MotionValue<number>; y: MotionValue<number>; depth: number; className?: string; children?: React.ReactNode }) {
-  const tx = useTransform(x, (v) => v * depth * -26);
-  const ty = useTransform(y, (v) => v * depth * -16);
-  return <motion.div aria-hidden style={{ x: tx, y: ty, z: depth * 80 }} className={cn("absolute inset-0 [transform-style:preserve-3d]", className)}>{children}</motion.div>;
-}
-
-const Fronds = ({ flip }: { flip?: boolean }) => (
-  <svg viewBox="0 0 400 400" className={cn("absolute bottom-0 h-[62%] w-auto drop-shadow-[0_20px_30px_rgba(5,30,24,.55)]", flip ? "right-[-4%] scale-x-[-1]" : "left-[-5%]")}>
-    <g fill="#0b3a2c">
-      {[-60, -35, -10, 15, 40].map((r) => (
-        <path key={r} transform={`rotate(${r} 60 400)`} d="M60 400 C 70 250 150 130 330 90 C 210 150 150 260 70 400Z" />
-      ))}
-    </g>
-    <g fill="#14573f" opacity=".85">
-      {[-48, -22, 4, 28].map((r) => (
-        <path key={r} transform={`rotate(${r} 40 400)`} d="M40 400 C 60 280 130 190 270 150 C 170 210 120 290 55 400Z" />
-      ))}
-    </g>
-  </svg>
-);
-
-export function Hero({ orbDestinations, weddingImage }: { orbDestinations: Destination[]; weddingImage?: MediaAsset }) {
+export function Hero({
+  orbDestinations,
+  weddingImage,
+  experiencesData,
+}: {
+  orbDestinations: Destination[];
+  weddingImage?: MediaAsset;
+  experiencesData?: HeroExperienceConfig[];
+}) {
   const prefersReducedMotion = useReducedMotion();
+  const { openEnquiry } = useSiteState();
+  const { t } = useI18n();
+
   const [mounted, setMounted] = useState(false);
+  const [active, setActive] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [interacting, setInteracting] = useState(false);
+  const rail = useRef<HTMLDivElement>(null);
+
   const reduce = mounted && Boolean(prefersReducedMotion);
-  const [i, setI] = useState(0);
-  const [autoplay, setAutoplay] = useState(true);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const playing = !reduce && autoplay && !hovered && !focused;
-  const images = {
-    backwater: orbDestinations.find((destination) => destination.slug === "alleppey")?.image,
-    gala: weddingImage,
-    munnar: orbDestinations.find((destination) => destination.slug === "munnar")?.image,
-    coastal: orbDestinations.find((destination) => destination.slug === "varkala")?.image,
-  };
-  const experiences = EXPERIENCES.map((experience) => {
-    const image = images[experience.key];
-    if (!image?.src || (experience.key === "backwater" && image.src === media.alleppey.src)) return experience;
-    return { ...experience, image };
-  });
-  const active = experiences[i];
-
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const sx = useSpring(px, { stiffness: 60, damping: 18 });
-  const sy = useSpring(py, { stiffness: 60, damping: 18 });
-  const rotX = useTransform(sy, [-1, 1], [2.2, -2.2]);
-  const rotY = useTransform(sx, [-1, 1], [-3, 3]);
-
-  // Match the server-rendered controls until the browser's motion preference is available.
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!playing) return;
-    const t = setTimeout(() => setI((n) => (n + 1) % EXPERIENCES.length), SLIDE_MS);
-    return () => clearTimeout(t);
-  }, [i, playing]);
+    setMounted(true);
+  }, []);
 
-  const onMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    px.set(((e.clientX - left) / width) * 2 - 1);
-    py.set(((e.clientY - top) / height) * 2 - 1);
+  const experiences = (experiencesData?.length ? experiencesData : HERO_EXPERIENCES).map((exp) => {
+    const destImg =
+      exp.id === "celebrations" && weddingImage?.src
+        ? exp.image
+        : exp.image;
+    return { ...exp, resolvedImage: destImg };
+  });
+
+  const current = experiences[active];
+
+  // Auto-advance hero experiences unless paused, interacting, or reduced motion
+  useEffect(() => {
+    if (!autoPlay || interacting || reduce) return;
+    const timer = setInterval(() => {
+      setActive((prev) => (prev + 1) % experiences.length);
+    }, 7000);
+    return () => clearInterval(timer);
+  }, [autoPlay, interacting, reduce, experiences.length]);
+
+  const scrollCardIntoView = (index: number) => {
+    const container = rail.current;
+    const card = container?.children[index] as HTMLElement | undefined;
+    if (!container || !card) return;
+    const viewport = container.getBoundingClientRect();
+    const target = card.getBoundingClientRect();
+    const offset =
+      target.left < viewport.left
+        ? target.left - viewport.left - 8
+        : Math.max(0, target.right - viewport.right + 8);
+    if (offset) container.scrollBy({ left: offset, behavior: reduce ? "instant" : "smooth" });
+  };
+
+  const selectExperience = (index: number) => {
+    setActive(index);
+    scrollCardIntoView(index);
+  };
+
+  const selectDestination = (slug: MapSlug) => {
+    const idx = experiences.findIndex((exp) => exp.destinationSlug === slug);
+    if (idx >= 0) {
+      selectExperience(idx);
+    }
   };
 
   return (
     <section
-      aria-label="Welcome"
-      onPointerMove={onMove}
-      onPointerLeave={() => { px.set(0); py.set(0); }}
-      className="relative isolate min-h-[100svh] overflow-hidden bg-emerald-900 text-white [perspective:1400px]"
+      id="landing-hero"
+      aria-label="Welcome to Happiness Projects"
+      onMouseEnter={() => setInteracting(true)}
+      onMouseLeave={() => setInteracting(false)}
+      onFocusCapture={() => setInteracting(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setInteracting(false);
+      }}
+      className="relative isolate flex min-h-[100svh] flex-col justify-between overflow-clip bg-evergreen px-4 pb-20 pt-24 text-white sm:px-6 lg:min-h-[min(100svh,940px)] lg:px-10 lg:pb-8 lg:pt-28"
     >
-      <motion.div style={reduce ? undefined : { rotateX: rotX, rotateY: rotY, scale: 1.06 }} className="absolute inset-0 -z-10 [transform-style:preserve-3d]">
-        {/* depth 0: sky + river photograph */}
-        <AnimatePresence initial={false}>
-          <motion.div key={active.key} initial={{ opacity: 0, scale: reduce ? 1 : 1.1 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ opacity: { duration: 1.2 }, scale: { duration: SLIDE_MS / 1000 + 1.2, ease: "linear" } }} className="absolute inset-0">
-            <SmartImage image={active.image} priority={i === 0} className="h-full w-full" sizes="100vw" />
+      {/* Layered cinematic background crossfade */}
+      <div className="pointer-events-none absolute inset-0 -z-20" aria-hidden>
+        <AnimatePresence mode="sync">
+          <motion.div
+            key={current.id}
+            initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: 1.05, ease: [0.22, 0.61, 0.36, 1] }}
+            className="absolute inset-0"
+          >
+            <SmartImage image={current.resolvedImage} priority sizes="100vw" className="h-full w-full" imgClassName="object-center" />
           </motion.div>
         </AnimatePresence>
-        {/* depth 1: golden-hour haze */}
-        <Layer x={sx} y={sy} depth={0.4} className="bg-[linear-gradient(180deg,rgba(255,196,140,.35),transparent_38%,rgba(5,48,43,.15)_70%,rgba(5,30,24,.55))] mix-blend-soft-light" />
-        {/* depth 2-3: foreground foliage */}
-        <Layer x={sx} y={sy} depth={1.2}><Fronds /></Layer>
-        <Layer x={sx} y={sy} depth={1.6}><Fronds flip /></Layer>
-      </motion.div>
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(5,30,24,.62)_0%,rgba(5,30,24,.18)_48%,transparent_70%),linear-gradient(180deg,transparent_55%,rgba(5,30,24,.7)_100%)]" />
 
-      <div className="container relative flex min-h-[100svh] flex-col justify-end pb-24 pt-28 lg:pt-32">
-        <div className="grid items-center gap-8 lg:grid-cols-[1.25fr_1fr]">
-          <div className="max-w-[40rem]">
-            <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.8 }} className="text-[0.72rem] font-medium uppercase tracking-[0.2em] text-white/85">
-              Kerala • Luxury Tours &amp; Bespoke Events
-            </motion.p>
-            <h1 className="mt-5 font-display text-[clamp(2.6rem,min(6.4vw,9vh),5.6rem)] font-medium uppercase leading-[0.98] tracking-[0.01em] text-shadow-soft [transform:translateZ(60px)]">
-              <motion.span initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 1, ease: [0.22, 0.61, 0.36, 1] }} className="block">Crafting Happiness</motion.span>
-              <motion.span initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 1, ease: [0.22, 0.61, 0.36, 1] }} className="block italic">Across Kerala.</motion.span>
-            </h1>
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7, duration: 1 }} className="mt-6 max-w-[36rem] text-[0.95rem] leading-relaxed text-white/90 sm:text-base">
-              <span className="font-semibold">Bespoke Travel, Private Voyages &amp; Extraordinary Destination Celebrations.</span>{" "}
-              Immersive backwater cruises, misty hill retreats, and tailored celebration across God&rsquo;s Own Country.
-            </motion.p>
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85, duration: 0.8 }} className="mt-7 flex flex-wrap gap-3">
-              <Link href="/packages" className="btn bg-gradient-to-r from-[#13705F] to-[#E77D68] text-white shadow-[0_10px_24px_-8px_rgba(5,30,24,.7)] hover:-translate-y-0.5 hover:shadow-lift">Explore Journeys <ArrowRight className="h-4 w-4" /></Link>
-              <Link href="/events" className="btn border border-white/25 bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25)] backdrop-blur-md hover:bg-white/20">Plan an Event</Link>
+        {/* Readability vignette & subtle experience-tinted environmental lighting */}
+        <div
+          className="absolute inset-0 transition-colors duration-700"
+          style={{
+            background: `linear-gradient(96deg, rgba(6,30,25,0.78) 0%, rgba(9,44,37,0.44) 44%, rgba(6,30,25,0.18) 100%), linear-gradient(180deg, rgba(6,30,25,0.34) 0%, transparent 32%, rgba(6,30,25,0.78) 100%)`,
+          }}
+        />
+        <div
+          className="absolute inset-0 opacity-75 transition-all duration-1000"
+          style={{
+            background: `radial-gradient(56% 52% at 78% 46%, ${current.glowTint}, transparent 72%)`,
+          }}
+        />
+      </div>
+
+      {/* Main Hero Grid: Left Editorial Story, Right Transparent 3D Kerala Map */}
+      <div className="mx-auto my-auto grid w-full max-w-[1360px] items-center gap-8 py-4 lg:grid-cols-[1.15fr_0.85fr] lg:gap-6">
+        <div className="max-w-2xl">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={current.id}
+              initial={reduce ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -8 }}
+              transition={{ duration: 0.28, ease: [0.22, 0.61, 0.36, 1] }}
+            >
+              <div className="flex items-center gap-3">
+                <span className="h-px w-10 bg-gold" />
+                <p className="eyebrow text-gold-300">{current.eyebrow}</p>
+              </div>
+              <h1 className="mt-4 font-display text-[clamp(2.5rem,5.4vw,4.8rem)] font-medium uppercase leading-[0.98] tracking-[-0.015em] text-shadow-soft">
+                {current.headlineStart}
+                <span className="block font-normal italic normal-case text-gold-300" style={{ color: current.accentColor === "#FF7155" ? "#FF9C84" : "#E6CFA0" }}>
+                  {current.headlineItalic}
+                </span>
+              </h1>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-ivory/90 sm:text-base lg:text-lg">
+                {current.description}
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link
+                  href={current.primaryCta.href}
+                  className="btn-coral min-h-[48px] px-7 text-sm font-bold"
+                >
+                  {active === 0 ? t.hero.exploreJourneys : current.primaryCta.label}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+
+                {current.secondaryCta.action === "event-enquiry" ? (
+                  <button
+                    type="button"
+                    onClick={() => openEnquiry({ kind: "EVENT", eventCategory: "Weddings" })}
+                    className="btn-ghost-light min-h-[48px] bg-evergreen/45 px-6 text-sm font-semibold"
+                  >
+                    {active === 0 ? t.hero.planEvent : current.secondaryCta.label}
+                  </button>
+                ) : (
+                  <Link
+                    href={current.secondaryCta.href}
+                    className="btn-ghost-light min-h-[48px] bg-evergreen/45 px-6 text-sm font-semibold"
+                  >
+                    {current.secondaryCta.label}
+                  </Link>
+                )}
+              </div>
             </motion.div>
-          </div>
-
-          <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5, duration: 1.2 }} className="relative mx-auto hidden w-full max-w-[420px] md:block lg:ml-auto lg:mr-4 lg:-translate-y-10">
-            <RouteOrb destinations={orbDestinations} reduce={reduce} />
-          </motion.div>
+          </AnimatePresence>
         </div>
 
-        <div className="mt-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex items-center gap-5 text-[0.7rem] font-medium uppercase tracking-[0.16em] text-white/80">
-            <span>Kochi • Munnar • Alleppey • Varkala</span>
-            <a href="#intro" className="flex items-center gap-1.5 hover:text-white">Scroll <ArrowDown className="h-3 w-3" /></a>
+        {/* Genuine 3D Kerala Map blended seamlessly without a rectangular card */}
+        <div className="mx-auto w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[470px]">
+          <RouteOrb
+            destinations={orbDestinations}
+            reduce={reduce}
+            activeSlug={current.destinationSlug}
+            onSelect={selectDestination}
+          />
+        </div>
+      </div>
+
+      {/* Bottom Bar: Scroll cue + 6-Experience Switcher Rail */}
+      <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex items-center justify-between gap-4 text-[11px] font-bold uppercase tracking-[0.16em] text-ivory/80 lg:justify-start">
+          <span className="hidden sm:inline">Kochi • Munnar • Alleppey • Varkala</span>
+          <a
+            href="#experiences-bento"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/20 bg-evergreen/45 px-3.5 py-1 text-ivory backdrop-blur-md transition hover:border-gold hover:text-gold"
+          >
+            <span>{t.hero.scroll}</span>
+            <ArrowDown className="h-3.5 w-3.5 animate-bounce" aria-hidden />
+          </a>
+        </div>
+
+        <div className="min-w-0 lg:max-w-[70%]" aria-label="Hero experiences switcher">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold-300">
+              {t.hero.switcherTitle}
+            </p>
+            <button
+              type="button"
+              onClick={() => setAutoPlay((v) => !v)}
+              aria-label={autoPlay ? t.hero.pauseAuto : t.hero.playAuto}
+              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-white/20 bg-evergreen/55 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-ivory/90 backdrop-blur-md hover:border-gold"
+            >
+              {autoPlay ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              <span>{autoPlay ? "Pause" : "Auto"}</span>
+            </button>
           </div>
 
-          <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} className="min-w-0 lg:w-[min(56%,620px)]">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-white/90">Experiences Switcher</p>
-              {!reduce && (
+          <div
+            ref={rail}
+            role="tablist"
+            aria-label={t.hero.switcherTitle}
+            className="no-scrollbar flex gap-2 overflow-x-auto pb-1 scroll-smooth snap-x snap-mandatory"
+          >
+            {experiences.map((item, index) => {
+              const selected = index === active;
+              return (
                 <button
+                  key={item.id}
                   type="button"
-                  onClick={() => setAutoplay((value) => !value)}
-                  aria-label={autoplay ? "Pause experience slideshow" : "Play experience slideshow"}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 text-white hover:bg-white/20"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => selectExperience(index)}
+                  className={cn(
+                    "group relative h-[74px] w-[138px] shrink-0 snap-start overflow-hidden rounded-xl border-2 text-left transition-all duration-300 sm:h-[82px] sm:w-[144px] xl:w-[148px]",
+                    selected
+                      ? "border-coral shadow-[0_8px_24px_-6px_rgba(255,113,85,0.65)]"
+                      : "border-white/30 opacity-85 hover:border-white/70 hover:opacity-100",
+                  )}
                 >
-                  {autoplay ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <SmartImage
+                    image={item.thumbnail}
+                    sizes="170px"
+                    className="absolute inset-0"
+                    imgClassName={cn("transition-transform duration-500", selected ? "scale-105" : "group-hover:scale-105")}
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-t from-evergreen/90 via-evergreen/30 to-transparent" />
+                  <span className="relative z-10 flex h-full flex-col justify-end p-2.5">
+                    <span className="text-[10px] font-bold text-gold-300">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="line-clamp-1 text-xs font-bold leading-tight text-white">{item.title}</span>
+                  </span>
+                  {selected && (
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-coral" aria-hidden />
+                  )}
                 </button>
-              )}
-            </div>
-            <div
-              onFocus={() => setFocused(true)}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-              }}
-              className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-3 pt-1 [perspective:800px] lg:mx-0 lg:px-0"
-            >
-              {experiences.map((s, n) => (
-                <button key={s.key} type="button" onClick={() => setI(n)} aria-label={`Show ${s.name}`} aria-pressed={n === i}
-                  className={cn("group relative h-[92px] w-36 shrink-0 snap-start overflow-hidden rounded-2xl text-left ring-1 backdrop-blur-sm transition-all duration-500 [transform-style:preserve-3d] hover:[transform:rotateX(6deg)_rotateY(-8deg)_translateZ(14px)]",
-                    n === i ? "shadow-[0_18px_30px_-12px_rgba(0,0,0,.7)] ring-2 ring-white/90 [transform:translateZ(12px)]" : "opacity-85 ring-white/30 shadow-[0_10px_20px_-12px_rgba(0,0,0,.6)] hover:opacity-100")}>
-                  <SmartImage image={s.image} sizes="160px" className="absolute inset-0" imgClassName="group-hover:scale-110" />
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-                  <span className="absolute bottom-2 left-3 right-2 text-[0.7rem] font-semibold leading-tight"><span className="mr-1 text-white/70">{String(n + 1).padStart(2, "0")}</span><br />{s.name}</span>
-                </button>
-              ))}
-            </div>
-            <span aria-hidden className="block h-0.5 overflow-hidden rounded-full bg-white/25">
-              <span key={`${i}-${playing}`} className="block h-full origin-left bg-coral" style={playing ? { animation: `progress ${SLIDE_MS}ms linear forwards` } : undefined} />
-            </span>
+              );
+            })}
           </div>
         </div>
       </div>

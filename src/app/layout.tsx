@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Happiness Projects", locale: "en_IN", images: ["/brand/logo-full-800.png"] },
   alternates: { canonical: "/" },
 };
-export const viewport: Viewport = { themeColor: "#073F38", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#092C25", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (<html lang="en-IN"><body>{children}</body></html>);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutDashboard, Inbox, CalendarCheck, Car, Users, Route, PartyPopper, Wallet, ScrollText, LogOut, IdCard, ListChecks, Trash2, Search, MessageSquareText, BarChart3 } from "lucide-react";
+import { LayoutDashboard, Inbox, CalendarCheck, Car, Users, Route, PartyPopper, Wallet, ScrollText, LogOut, IdCard, ListChecks, Trash2, Search, MessageSquareText, BarChart3, MapPin, Globe } from "lucide-react";
 import { can, type Permission } from "@/lib/permissions";
 import { requireUser } from "@/server/auth/session";
 import { isStaff } from "@/lib/permissions";
@@ -15,7 +15,9 @@ const NAV: { href: string; label: string; perm: Permission; icon: typeof Inbox }
   { href: "/admin/drivers", label: "Drivers", perm: "drivers.read", icon: IdCard },
   { href: "/admin/customers", label: "Customers", perm: "customers.read", icon: Users },
   { href: "/admin/packages", label: "Packages", perm: "packages.read", icon: Route },
+  { href: "/admin/destinations", label: "Destinations", perm: "packages.read", icon: MapPin },
   { href: "/admin/events", label: "Events", perm: "events.read", icon: PartyPopper },
+  { href: "/admin/content", label: "Site & Hero", perm: "settings.write", icon: Globe },
   { href: "/admin/reports", label: "Reports", perm: "reports.read", icon: BarChart3 },
   { href: "/admin/finance", label: "Finance", perm: "finance.read", icon: Wallet },
   { href: "/admin/templates", label: "Templates", perm: "enquiries.write", icon: MessageSquareText },

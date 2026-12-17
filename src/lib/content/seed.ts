@@ -2,7 +2,7 @@
  * DEMONSTRATION SEED CONTENT
  * ---------------------------------------------------------------
  * Everything here is sample content for presentation. It becomes the Prisma
- * seed in Phase 5 and is then fully editable from the admin dashboard.
+ * seed and is then fully editable from the admin dashboard.
  * - Prices marked `illustrative: true` are NOT company quotations.
  * - Vehicle registration, luggage and rates are left null on purpose.
  * - Testimonials are marked `demo: true` and must be replaced with real reviews.
@@ -45,6 +45,8 @@ export const destinations: Destination[] = [
     summary: "Fishing nets, colonial lanes and the heritage of Fort Kochi." },
   { slug: "kumarakom", name: "Kumarakom", scope: "kerala", state: "Kerala", approxKmFromThrissur: 115, geo: { lat: 9.6175, lng: 76.43 }, image: media.backwaters2,
     summary: "Lakeside calm on Vembanad, birdlife and village canals." },
+  { slug: "athirappilly", name: "Athirappilly", scope: "kerala", state: "Kerala", approxKmFromThrissur: 60, geo: { lat: 10.2851, lng: 76.5698 }, image: media.athirappilly,
+    summary: "Cascading rainforest waterfalls along the Chalakudy river." },
   { slug: "goa", name: "Goa", scope: "india", state: "Goa", approxKmFromThrissur: 830, geo: { lat: 15.2993, lng: 74.124 }, image: media.goa,
     summary: "Beaches, old churches and easy coastal evenings." },
   { slug: "rajasthan", name: "Rajasthan", scope: "india", state: "Rajasthan", approxKmFromThrissur: 2200, geo: { lat: 24.5854, lng: 73.7125 }, image: media.rajasthan,
@@ -223,5 +225,5 @@ export const decorations: import("./types").DecorationItem[] = [
   { id: "d3", title: "Draped outdoor reception", category: "Receptions", image: media.reception },
   { id: "d4", title: "Balloon birthday setting", category: "Birthday themes", image: media.birthday },
   { id: "d5", title: "Kerala cultural evening", category: "Traditional Kerala", image: media.kathakali },
-  { id: "d6", title: "Sunset cliff-top setting", category: "Outdoor events", image: media.varkala },
+  { id: "d6", title: "Sunset cliff-top setting", category: "Outdoor events", image: media.eventBeach },
 ];

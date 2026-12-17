@@ -1,34 +1,74 @@
-export interface NavLink { label: string; href: string; description?: string }
-export interface NavItem { label: string; href: string; children?: NavLink[] }
+export interface NavLink {
+  label: string;
+  href: string;
+  description?: string;
+}
+
+export interface NavItem {
+  key: "tours" | "vehicles" | "events" | "destinations" | "journal" | "about" | "contact";
+  label: string;
+  href: string;
+  children?: NavLink[];
+}
 
 export const NAV: NavItem[] = [
   {
-    label: "Tours", href: "/packages",
+    key: "tours",
+    label: "Tours",
+    href: "/packages",
     children: [
-      { label: "All tour packages", href: "/packages", description: "Every journey we offer" },
-      { label: "Kerala tours", href: "/packages?category=kerala", description: "Hills, backwaters & coast" },
-      { label: "India tours", href: "/packages?category=india", description: "Goa, Rajasthan, Karnataka & more" },
-      { label: "Honeymoon", href: "/packages?category=honeymoon" },
-      { label: "Family tours", href: "/packages?category=family" },
-      { label: "Group tours", href: "/packages?category=group" },
-      { label: "Weekend getaways", href: "/packages?category=weekend" },
-      { label: "Custom tour", href: "/plan", description: "Build your own route" },
-      { label: "Fleet & rentals", href: "/fleet", description: "Travellers, buses & Innova" },
+      { label: "All tour packages", href: "/packages", description: "Every Kerala & India journey" },
+      { label: "Kerala tours", href: "/packages?category=kerala", description: "Backwaters, hills & coastal cliffs" },
+      { label: "India tours", href: "/packages?category=india", description: "Goa, Rajasthan, Hampi & more" },
+      { label: "Honeymoon escapes", href: "/packages?category=honeymoon", description: "Private retreats & houseboats" },
+      { label: "Family journeys", href: "/packages?category=family", description: "Unhurried routes for all ages" },
+      { label: "Group tours", href: "/packages?category=group", description: "Coordinated group travel" },
+      { label: "Journey builder", href: "/plan", description: "Build a custom stop-by-stop route" },
     ],
   },
   {
-    label: "Events", href: "/events",
+    key: "vehicles",
+    label: "Vehicles",
+    href: "/fleet",
     children: [
-      { label: "All celebrations", href: "/events", description: "Complete event management" },
-      { label: "Weddings", href: "/events#weddings" },
-      { label: "Engagements", href: "/events#engagements" },
-      { label: "Baptism & First Communion", href: "/events#baptism-first-communion" },
-      { label: "Birthdays", href: "/events#birthdays" },
-      { label: "Receptions & anniversaries", href: "/events#receptions-anniversaries" },
-      { label: "Catering & Kerala Sadya", href: "/events#catering" },
+      { label: "Explore full fleet", href: "/fleet", description: "Travellers, Urbania, Innova & buses" },
+      { label: "12–26 Seater Travellers", href: "/fleet/traveller-17-seater", description: "Group tours & family retreats" },
+      { label: "Force Urbania", href: "/fleet/force-urbania", description: "Premium executive cabin" },
+      { label: "Toyota Innova", href: "/fleet/toyota-innova", description: "Airport & family transfers" },
+      { label: "49-Seater Coach", href: "/fleet/bus-49-seater", description: "Large weddings & institutions" },
+      { label: "Trip cost estimator", href: "/#estimator", description: "Indicative route estimate" },
     ],
   },
-  { label: "Destinations", href: "/destinations" },
-  { label: "Journal", href: "/#gallery" },
-  { label: "Contact", href: "/contact" },
+  {
+    key: "events",
+    label: "Events",
+    href: "/events",
+    children: [
+      { label: "All celebrations", href: "/events", description: "Complete event management" },
+      { label: "Design your celebration", href: "/events#configurator", description: "Interactive concept studio" },
+      { label: "Weddings & receptions", href: "/events#weddings", description: "Stage, mandap & guest logistics" },
+      { label: "Engagements & baptisms", href: "/events#engagements", description: "Floral & ceremony styling" },
+      { label: "Catering & Kerala Sadya", href: "/events#catering", description: "Traditional banana-leaf feasts" },
+    ],
+  },
+  {
+    key: "destinations",
+    label: "Destinations",
+    href: "/destinations",
+  },
+  {
+    key: "journal",
+    label: "Journal",
+    href: "/journal",
+  },
+  {
+    key: "about",
+    label: "About",
+    href: "/about",
+  },
+  {
+    key: "contact",
+    label: "Contact",
+    href: "/contact",
+  },
 ];

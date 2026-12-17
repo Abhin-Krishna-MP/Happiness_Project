@@ -1,0 +1,153 @@
+.frame {
+  position: relative;
+  color: #fff8ec;
+  font-size: clamp(0.62rem, 0.84vw, 0.85rem);
+}
+.orb {
+  position: relative;
+  aspect-ratio: 246 / 202;
+  outline-offset: 5px;
+}
+.webgl,
+.staticMap,
+.fallbackRings,
+.leaders {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.webgl {
+  background: transparent;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.webgl:active {
+  cursor: grabbing;
+}
+.staticMap,
+.fallbackRings,
+.leaders {
+  pointer-events: none;
+}
+.staticMap {
+  filter: drop-shadow(0 0 3px rgba(22, 124, 117, 0.45));
+}
+.staticMap path {
+  fill: rgba(212, 240, 233, 0.36);
+  fill-rule: evenodd;
+  stroke: rgba(255, 250, 240, 0.84);
+  stroke-width: 0.011;
+  stroke-linejoin: round;
+}
+.staticMap circle {
+  fill: #ff7155;
+  stroke: #fff5de;
+  stroke-width: 0.014;
+}
+.fallbackRings {
+  fill: none;
+  stroke: rgba(214, 183, 122, 0.45);
+  stroke-width: 0.72;
+}
+.leaders {
+  overflow: visible;
+  stroke: rgba(255, 246, 229, 0.46);
+  stroke-width: 0.65;
+}
+.leaders line[data-active="true"] {
+  stroke: #ff9c87;
+  stroke-width: 1.05;
+}
+.badge,
+.pin {
+  position: absolute;
+  z-index: 1;
+  border: 1px solid rgba(255, 247, 224, 0.34);
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(255, 255, 248, 0.19), rgba(9, 44, 37, 0.62));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 242, 0.2), 0 4px 12px rgba(6, 30, 25, 0.28);
+  padding: 0.34em 0.76em;
+  color: inherit;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.62);
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+.badge {
+  top: 0;
+  left: 52%;
+  translate: -50% 0;
+  pointer-events: none;
+  font-weight: 600;
+}
+.hotspot {
+  position: absolute;
+  z-index: 1;
+  top: var(--pin-y);
+  left: var(--pin-x);
+  width: 22px;
+  height: 22px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.hotspot:hover,
+.hotspot[data-active="true"] {
+  outline: 1.5px solid rgba(255, 113, 85, 0.85);
+}
+.pin {
+  z-index: 2;
+  top: var(--pin-y);
+  left: var(--pin-x);
+  translate: 0 -50%;
+  touch-action: manipulation;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.pin[data-side="left"] {
+  translate: -100% -50%;
+}
+.pin:hover,
+.pin:focus-visible,
+.pin[aria-pressed="true"] {
+  border-color: rgba(255, 113, 85, 0.9);
+  background: linear-gradient(120deg, rgba(255, 113, 85, 0.86), rgba(9, 44, 37, 0.86));
+}
+.controls {
+  position: absolute;
+  z-index: 3;
+  bottom: 0.5%;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.controlBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  border: 1px solid rgba(255, 247, 224, 0.25);
+  border-radius: 999px;
+  background: rgba(6, 30, 25, 0.65);
+  padding: 0.36em 0.68em;
+  color: #fff8ec;
+  font-size: 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.controlBtn:hover {
+  border-color: rgba(214, 183, 122, 0.65);
+  background: rgba(9, 44, 37, 0.9);
+}
+.credit {
+  position: absolute;
+  right: 0;
+  bottom: -1.1em;
+  font-size: 0.78em;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 2px #061e19;
+}

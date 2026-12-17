@@ -35,7 +35,24 @@ const loadVehicles = cached("vehicles", async () =>
 
 const loadSettings = cached("settings", async () => {
   const s = await db().businessSettings.findUniqueOrThrow({ where: { id: "main" } });
-  return { name: s.name, tagline: s.tagline, phoneDisplay: s.phoneDisplay, phoneE164: s.phoneE164, whatsappE164: s.whatsappE164, email: s.email, city: s.city, region: s.region, country: s.country, streetAddress: s.streetAddress, geo: { lat: s.lat, lng: s.lng }, social: {} };
+  const social: { instagram?: string; facebook?: string; youtube?: string } = {};
+  if (s.instagramUrl) social.instagram = s.instagramUrl;
+  if (s.facebookUrl) social.facebook = s.facebookUrl;
+  if (s.youtubeUrl) social.youtube = s.youtubeUrl;
+  return {
+    name: s.name,
+    tagline: s.tagline,
+    phoneDisplay: s.phoneDisplay,
+    phoneE164: s.phoneE164,
+    whatsappE164: s.whatsappE164,
+    email: s.email,
+    city: s.city,
+    region: s.region,
+    country: s.country,
+    streetAddress: s.streetAddress,
+    geo: { lat: s.lat, lng: s.lng },
+    social,
+  };
 });
 const loadEvents = cached("event-categories", async () => (await db().eventCategory.findMany({ where: live, orderBy: { sort: "asc" } })).map((c) => ({ slug: c.slug, name: c.name, summary: c.summary, services: c.services, image: img(c) })));
 const loadTiers = cached("event-tiers", async () => (await db().eventTier.findMany({ orderBy: { sort: "asc" } })).map((t) => ({ slug: t.slug, name: t.name, summary: t.summary, inclusions: t.inclusions, startingPrice: money(t.startingPrice, true) })));

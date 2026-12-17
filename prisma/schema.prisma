@@ -284,12 +284,51 @@ model BusinessSettings {
   region        String
   country       String
   streetAddress String?  @map("street_address")
+  instagramUrl  String?  @map("instagram_url")
+  facebookUrl   String?  @map("facebook_url")
+  youtubeUrl    String?  @map("youtube_url")
   lat           Float
   lng           Float
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("business_settings")
+}
+
+model HeroExperience {
+  id              String   @id @default(cuid()) @map("_id")
+  slug            String   @unique
+  title           String
+  eyebrow         String
+  headlineStart   String   @map("headline_start")
+  headlineItalic  String   @map("headline_italic")
+  description     String
+  primaryLabel    String   @map("primary_label")
+  primaryHref     String   @map("primary_href")
+  secondaryLabel  String   @map("secondary_label")
+  secondaryHref   String   @map("secondary_href")
+  destinationSlug String   @map("destination_slug")
+  accentColor     String   @default("#FF7155") @map("accent_color")
+  glowTint        String   @default("rgba(22, 124, 117, 0.34)") @map("glow_tint")
+  imageSrc        String?  @map("image_src")
+  imageAlt        String   @default("") @map("image_alt")
+  sort            Int      @default(0)
+  active          Boolean  @default(true)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("hero_experiences")
+}
+
+model SiteContent {
+  id        String   @id @default(cuid()) @map("_id")
+  key       String
+  locale    String   @default("en")
+  section   String   @default("general")
+  value     String
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([key, locale])
+  @@map("site_content")
 }
 
 model Destination {

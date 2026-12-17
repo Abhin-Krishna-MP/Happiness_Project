@@ -2,6 +2,7 @@
    Usage: DATABASE_URL=... npx tsx scripts/seed.ts */
 import { PrismaClient } from "../src/generated/prisma/client";
 import * as seed from "../src/lib/content/seed";
+import { HERO_EXPERIENCES } from "../src/lib/content/editorial";
 import type { MediaAsset } from "../src/lib/content/types";
 
 const url = process.env.DATABASE_URL;
@@ -49,6 +50,31 @@ async function main() {
   ];
   for (const [id, name, body] of templates) {
     await prisma.messageTemplate.upsert({ where: { name }, create: { id, name, body }, update: {} });
+  }
+  for (const [i, exp] of HERO_EXPERIENCES.entries()) {
+    await prisma.heroExperience.upsert({
+      where: { slug: exp.id },
+      update: {},
+      create: {
+        slug: exp.id,
+        title: exp.title,
+        eyebrow: exp.eyebrow,
+        headlineStart: exp.headlineStart,
+        headlineItalic: exp.headlineItalic,
+        description: exp.description,
+        primaryLabel: exp.primaryCta.label,
+        primaryHref: exp.primaryCta.href,
+        secondaryLabel: exp.secondaryCta.label,
+        secondaryHref: exp.secondaryCta.href,
+        destinationSlug: exp.destinationSlug,
+        accentColor: exp.accentColor,
+        glowTint: exp.glowTint,
+        imageSrc: exp.image.src,
+        imageAlt: exp.image.alt,
+        sort: i,
+        active: true,
+      },
+    });
   }
   console.log("seeded:", await prisma.tourPackage.count(), "packages,", await prisma.vehicle.count(), "vehicles,", await prisma.destination.count(), "destinations");
 }
