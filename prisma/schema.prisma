@@ -1,0 +1,688 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum EnquiryKind {
+  TOUR
+  VEHICLE
+  EVENT
+  ITINERARY
+  CHATBOT
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  CONVERTED
+  LOST
+}
+
+enum BookingStatus {
+  NEW_ENQUIRY
+  UNDER_REVIEW
+  QUOTATION_SENT
+  AWAITING_ADVANCE
+  CONFIRMED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum VehicleStatus {
+  ACTIVE
+  MAINTENANCE
+  ARCHIVED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+model Customer {
+  id        String    @id @default(cuid()) @map("_id")
+  name      String
+  phone     String    @unique // normalised E.164
+  email     String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  enquiries Enquiry[]
+
+  @@map("customers")
+}
+
+model Enquiry {
+  id             String        @id @default(cuid()) @map("_id")
+  /// Human reference, generated from an atomic counter, e.g. HP-2026-000123
+  ref            String        @unique
+  kind           EnquiryKind
+  status         EnquiryStatus @default(NEW)
+  customerId     String        @map("customer_id")
+  customer       Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  /// Client-generated key so a double-click / retry cannot create a second enquiry
+  idempotencyKey String        @unique @map("idempotency_key")
+
+  message         String?
+  packageSlug     String?   @map("package_slug")
+  vehicleSlug     String?   @map("vehicle_slug")
+  pickup          String?
+  destination     String?
+  startDate       DateTime? @map("start_date")
+  endDate         DateTime? @map("end_date")
+  pickupTime      String?   @map("pickup_time")
+  passengers      Int?
+  tripType        String?   @map("trip_type")
+  eventCategory   String?   @map("event_category")
+  eventLocation   String?   @map("event_location")
+  guests          Int?
+  budgetRange     String?   @map("budget_range")
+  transportAddOns String[]  @default([]) @map("transport_add_ons")
+  /// Indicative estimate (INR) the customer saw; never authoritative
+  estimateTotal   Float?    @map("estimate_total")
+  source          String?
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  itinerary     CustomItinerary?
+  booking       Booking?
+  notifications Notification[]
+  notes         EnquiryNote[]
+  tasks         FollowUpTask[]
+
+  @@index([status, createdAt])
+  @@index([customerId])
+  @@index([kind])
+  @@map("enquiries")
+}
+
+model CustomItinerary {
+  id          String          @id @default(cuid()) @map("_id")
+  enquiryId   String          @unique @map("enquiry_id")
+  enquiry     Enquiry         @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  vehicleSlug String?         @map("vehicle_slug")
+  travellers  Int?
+  notes       String?
+  stops       ItineraryStop[]
+
+  @@map("custom_itineraries")
+}
+
+model ItineraryStop {
+  id          String          @id @default(cuid()) @map("_id")
+  itineraryId String          @map("itinerary_id")
+  itinerary   CustomItinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  position    Int
+  place       String
+  nights      Int             @default(1)
+  notes       String?
+
+  @@unique([itineraryId, position])
+  @@map("itinerary_stops")
+}
+
+model Booking {
+  writeVersion Int                    @default(0) @map("write_version")
+  id           String                 @id @default(cuid()) @map("_id")
+  ref          String                 @unique
+  enquiryId    String                 @unique @map("enquiry_id")
+  enquiry      Enquiry                @relation(fields: [enquiryId], references: [id], onDelete: Restrict)
+  status       BookingStatus          @default(NEW_ENQUIRY)
+  createdAt    DateTime               @default(now()) @map("created_at")
+  updatedAt    DateTime               @updatedAt @map("updated_at")
+  history      BookingStatusHistory[]
+  assignments  VehicleAssignment[]
+  payments     Payment[]
+  expenses     Expense[]
+  tasks        FollowUpTask[]
+  quotedPaise  BigInt?                @map("quoted_paise")
+  advancePaise BigInt?                @map("advance_paise")
+  invoiceNo    String?                @map("invoice_no")
+  quoteNote    String?                @map("quote_note")
+
+  @@index([status])
+  @@map("bookings")
+}
+
+model BookingStatusHistory {
+  id         String         @id @default(cuid()) @map("_id")
+  bookingId  String         @map("booking_id")
+  booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fromStatus BookingStatus? @map("from_status")
+  toStatus   BookingStatus  @map("to_status")
+  reason     String?
+  actorId    String?        @map("actor_id")
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  @@index([bookingId, createdAt])
+  @@map("booking_status_history")
+}
+
+model Vehicle {
+  writeVersion        Int                 @default(0) @map("write_version")
+  id                  String              @id @default(cuid()) @map("_id")
+  slug                String              @unique
+  name                String
+  seats               Int
+  registration        String?
+  status              VehicleStatus       @default(ACTIVE)
+  category            String              @default("traveller")
+  luggage             String?
+  airConditioned      Boolean?            @map("air_conditioned")
+  amenities           String[]            @default([])
+  suitableFor         String[]            @default([]) @map("suitable_for")
+  summary             String              @default("")
+  startingPrice       Float?              @map("starting_price")
+  sort                Int                 @default(0)
+  imageSrc            String?             @map("image_src")
+  imageAlt            String              @default("") @map("image_alt")
+  imageTone           String              @default("navy") @map("image_tone")
+  imageCreditName     String?             @map("image_credit_name")
+  imageCreditUrl      String?             @map("image_credit_url")
+  imageRepresentative Boolean             @default(false) @map("image_representative")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @default(now()) @updatedAt @map("updated_at")
+  deletedAt           DateTime?           @map("deleted_at")
+  assignments         VehicleAssignment[]
+  expenses            Expense[]
+  pricingRule         PricingRule?
+
+  @@map("vehicles")
+}
+
+/// A vehicle held for [startAt, endAt). The booking service serializes writes by vehicle and driver.
+model VehicleAssignment {
+  id         String    @id @default(cuid()) @map("_id")
+  vehicleId  String    @map("vehicle_id")
+  vehicle    Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  bookingId  String    @map("booking_id")
+  booking    Booking   @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  startAt    DateTime  @map("start_at")
+  endAt      DateTime  @map("end_at")
+  driverId   String?   @map("driver_id")
+  driver     Driver?   @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  releasedAt DateTime? @map("released_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([vehicleId, releasedAt, startAt])
+  @@index([driverId, releasedAt, startAt])
+  @@index([bookingId, releasedAt])
+  @@map("vehicle_assignments")
+}
+
+/// Transactional outbox: written in the same transaction as the business change.
+model OutboxEvent {
+  id            String       @id @default(cuid()) @map("_id")
+  type          String
+  payload       Json
+  /// Prevents duplicate jobs for the same logical event + channel
+  dedupeKey     String       @unique @map("dedupe_key")
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now()) @map("next_attempt_at")
+  lockedAt      DateTime?    @map("locked_at")
+  claimToken    String?      @map("claim_token")
+  lastError     String?      @map("last_error")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  processedAt   DateTime?    @map("processed_at")
+
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([status, lockedAt])
+  @@map("outbox_events")
+}
+
+model Notification {
+  id        String    @id @default(cuid()) @map("_id")
+  kind      String
+  title     String
+  body      String?
+  enquiryId String?   @map("enquiry_id")
+  enquiry   Enquiry?  @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid()) @map("_id")
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  meta       Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// ---- public content (stage 1) ----
+model BusinessSettings {
+  id            String   @id @default("main") @map("_id")
+  name          String
+  tagline       String
+  phoneDisplay  String   @map("phone_display")
+  phoneE164     String   @map("phone_e164")
+  whatsappE164  String   @map("whatsapp_e164")
+  email         String
+  city          String
+  region        String
+  country       String
+  streetAddress String?  @map("street_address")
+  lat           Float
+  lng           Float
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("business_settings")
+}
+
+model Destination {
+  id                  String               @id @default(cuid()) @map("_id")
+  slug                String
+  name                String
+  scope               String
+  state               String
+  summary             String
+  lat                 Float
+  lng                 Float
+  approxKm            Int                  @map("approx_km")
+  sort                Int                  @default(0)
+  imageSrc            String?              @map("image_src")
+  imageAlt            String               @default("") @map("image_alt")
+  imageTone           String               @default("emerald") @map("image_tone")
+  imageCreditName     String?              @map("image_credit_name")
+  imageCreditUrl      String?              @map("image_credit_url")
+  imageRepresentative Boolean              @default(false) @map("image_representative")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at")
+  deletedAt           DateTime?            @map("deleted_at")
+  packages            PackageDestination[]
+
+  @@unique([slug])
+  @@map("destinations")
+}
+
+model TourPackage {
+  id                  String               @id @default(cuid()) @map("_id")
+  slug                String
+  title               String
+  locationLabel       String               @map("location_label")
+  days                Int
+  nights              Int
+  categories          String[]
+  highlights          String[]
+  overview            String
+  inclusions          String[]
+  exclusions          String[]
+  startingPrice       Float?               @map("starting_price")
+  priceIsIllustrative Boolean              @default(true) @map("price_is_illustrative")
+  featured            Boolean              @default(false)
+  status              PackageStatus        @default(DRAFT)
+  seoTitle            String?              @map("seo_title")
+  seoDescription      String?              @map("seo_description")
+  sort                Int                  @default(0)
+  imageSrc            String?              @map("image_src")
+  imageAlt            String               @default("") @map("image_alt")
+  imageTone           String               @default("emerald") @map("image_tone")
+  imageCreditName     String?              @map("image_credit_name")
+  imageCreditUrl      String?              @map("image_credit_url")
+  imageRepresentative Boolean              @default(false) @map("image_representative")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @default(now()) @updatedAt @map("updated_at")
+  deletedAt           DateTime?            @map("deleted_at")
+  destinations        PackageDestination[]
+  itinerary           PackageDay[]
+
+  @@unique([slug])
+  @@map("packages")
+}
+
+model PricingRule {
+  id                    String   @id @default(cuid()) @map("_id")
+  vehicleId             String   @map("vehicle_id")
+  ratePerKm             Float    @map("rate_per_km")
+  minKmPerDay           Int      @map("min_km_per_day")
+  driverAllowancePerDay Float    @map("driver_allowance_per_day")
+  nightChargePerNight   Float    @map("night_charge_per_night")
+  isDemo                Boolean  @default(true) @map("is_demo")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at")
+  vehicle               Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId])
+  @@map("pricing_rules")
+}
+
+model EventCategory {
+  id                  String    @id @default(cuid()) @map("_id")
+  slug                String
+  name                String
+  summary             String
+  services            String[]
+  sort                Int       @default(0)
+  imageSrc            String?   @map("image_src")
+  imageAlt            String    @default("") @map("image_alt")
+  imageTone           String    @default("emerald") @map("image_tone")
+  imageCreditName     String?   @map("image_credit_name")
+  imageCreditUrl      String?   @map("image_credit_url")
+  imageRepresentative Boolean   @default(false) @map("image_representative")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  @@unique([slug])
+  @@map("event_categories")
+}
+
+model EventTier {
+  id            String   @id @default(cuid()) @map("_id")
+  slug          String
+  name          String
+  summary       String
+  inclusions    String[]
+  startingPrice Float?   @map("starting_price")
+  sort          Int      @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([slug])
+  @@map("event_tiers")
+}
+
+model CateringMenu {
+  id                  String    @id @default(cuid()) @map("_id")
+  slug                String
+  name                String
+  description         String
+  diet                String
+  sampleDishes        String[]  @map("sample_dishes")
+  pricePerPerson      Float?    @map("price_per_person")
+  minGuests           Int?      @map("min_guests")
+  isSample            Boolean   @default(true) @map("is_sample")
+  sort                Int       @default(0)
+  imageSrc            String?   @map("image_src")
+  imageAlt            String    @default("") @map("image_alt")
+  imageTone           String    @default("emerald") @map("image_tone")
+  imageCreditName     String?   @map("image_credit_name")
+  imageCreditUrl      String?   @map("image_credit_url")
+  imageRepresentative Boolean   @default(false) @map("image_representative")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  @@unique([slug])
+  @@map("catering_menus")
+}
+
+model Decoration {
+  id                  String    @id @default(cuid()) @map("_id")
+  title               String
+  category            String
+  sort                Int       @default(0)
+  imageSrc            String?   @map("image_src")
+  imageAlt            String    @default("") @map("image_alt")
+  imageTone           String    @default("emerald") @map("image_tone")
+  imageCreditName     String?   @map("image_credit_name")
+  imageCreditUrl      String?   @map("image_credit_url")
+  imageRepresentative Boolean   @default(false) @map("image_representative")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  @@map("decorations")
+}
+
+model Testimonial {
+  id        String   @id @default(cuid()) @map("_id")
+  quote     String
+  name      String
+  context   String
+  isDemo    Boolean  @default(true) @map("is_demo")
+  published Boolean  @default(true)
+  sort      Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("testimonials")
+}
+
+model Faq {
+  id        String   @id @default(cuid()) @map("_id")
+  question  String
+  answer    String
+  sort      Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("faqs")
+}
+
+model PackageDestination {
+  id            String      @id @default(cuid()) @map("_id")
+  packageId     String      @map("package_id")
+  package       TourPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  destinationId String      @map("destination_id")
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  position      Int         @default(0)
+
+  @@unique([packageId, destinationId])
+  @@index([destinationId])
+  @@map("package_destinations")
+}
+
+model PackageDay {
+  id          String      @id @default(cuid()) @map("_id")
+  packageId   String      @map("package_id")
+  package     TourPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  day         Int
+  title       String
+  description String
+
+  @@unique([packageId, day])
+  @@map("package_days")
+}
+
+enum PackageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ---- auth (stage 2) ----
+enum AdminRole {
+  OWNER
+  MANAGER
+  BOOKING_STAFF
+  FLEET_MANAGER
+  EVENT_MANAGER
+  DRIVER
+}
+
+model AdminUser {
+  id           String         @id @default(cuid()) @map("_id")
+  email        String         @unique
+  name         String
+  passwordHash String         @map("password_hash")
+  role         AdminRole
+  active       Boolean        @default(true)
+  mfaSecret    String?        @map("mfa_secret")
+  mfaEnabled   Boolean        @default(false) @map("mfa_enabled")
+  failedLogins Int            @default(0) @map("failed_logins")
+  lockedUntil  DateTime?      @map("locked_until")
+  lastLoginAt  DateTime?      @map("last_login_at")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at")
+  deletedAt    DateTime?      @map("deleted_at")
+  sessions     AdminSession[]
+
+  @@map("admin_users")
+}
+
+model AdminSession {
+  id         String    @id @default(cuid()) @map("_id")
+  userId     String    @map("user_id")
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the cookie token — a database leak does not yield usable sessions
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at")
+  ip         String?
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model EnquiryNote {
+  id        String   @id @default(cuid()) @map("_id")
+  enquiryId String   @map("enquiry_id")
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  authorId  String?  @map("author_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([enquiryId, createdAt])
+  @@map("enquiry_notes")
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CHEQUE
+  OTHER
+}
+
+model Driver {
+  writeVersion  Int                 @default(0) @map("write_version")
+  id            String              @id @default(cuid()) @map("_id")
+  name          String
+  phone         String
+  licenceNo     String?             @map("licence_no")
+  licenceExpiry DateTime?           @map("licence_expiry")
+  active        Boolean             @default(true)
+  adminUserId   String?             @map("admin_user_id")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime?           @map("deleted_at")
+  assignments   VehicleAssignment[]
+  documents     DriverDocument[]
+
+  @@map("drivers")
+}
+
+/// Manually recorded payment received by staff. There is no online payment gateway. Voided, never deleted.
+model Payment {
+  id          String        @id @default(cuid()) @map("_id")
+  bookingId   String        @map("booking_id")
+  booking     Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  receiptNo   String        @unique @map("receipt_no")
+  amountPaise BigInt        @map("amount_paise")
+  method      PaymentMethod
+  reference   String?
+  receivedOn  DateTime      @map("received_on")
+  note        String?
+  recordedBy  String?       @map("recorded_by")
+  voidedAt    DateTime?     @map("voided_at")
+  voidReason  String?       @map("void_reason")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  @@index([bookingId])
+  @@map("payments")
+}
+
+model Expense {
+  id          String    @id @default(cuid()) @map("_id")
+  bookingId   String?   @map("booking_id")
+  booking     Booking?  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  vehicleId   String?   @map("vehicle_id")
+  vehicle     Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  category    String
+  amountPaise BigInt    @map("amount_paise")
+  spentOn     DateTime  @map("spent_on")
+  note        String?
+  recordedBy  String?   @map("recorded_by")
+  voidedAt    DateTime? @map("voided_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([bookingId])
+  @@index([spentOn])
+  @@map("expenses")
+}
+
+model FollowUpTask {
+  id        String    @id @default(cuid()) @map("_id")
+  title     String
+  dueOn     DateTime  @map("due_on")
+  doneAt    DateTime? @map("done_at")
+  enquiryId String?   @map("enquiry_id")
+  enquiry   Enquiry?  @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  bookingId String?   @map("booking_id")
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@map("follow_up_tasks")
+}
+
+model MediaFile {
+  id         String           @id @default(cuid()) @map("_id")
+  filename   String
+  mime       String
+  sizeBytes  Int              @map("size_bytes")
+  data       Bytes
+  public     Boolean          @default(false)
+  uploadedBy String?          @map("uploaded_by")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  documents  DriverDocument[]
+
+  @@map("media_files")
+}
+
+model DriverDocument {
+  id        String    @id @default(cuid()) @map("_id")
+  driverId  String    @map("driver_id")
+  driver    Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  kind      String
+  expiresOn DateTime? @map("expires_on")
+  mediaId   String    @map("media_id")
+  media     MediaFile @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([driverId])
+  @@map("driver_documents")
+}
+
+model MessageTemplate {
+  id        String   @id @default(cuid()) @map("_id")
+  name      String   @unique
+  body      String
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("message_templates")
+}
+
+model Counter {
+  id    String @id @map("_id")
+  value BigInt
+
+  @@map("counters")
+}
