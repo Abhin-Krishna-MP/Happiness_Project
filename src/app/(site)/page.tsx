@@ -1,6 +1,6 @@
 import { content } from "@/lib/content";
 import { Estimator } from "@/components/home/estimator";
-import { Story } from "@/components/story/story";
+import { Journey } from "@/components/journey/journey";
 
 export default async function HomePage() {
   const [settings, places, vehicles, rules] = await Promise.all([
@@ -11,7 +11,7 @@ export default async function HomePage() {
   ]);
   const priced = new Set(rules.map((rule) => rule.vehicleSlug));
   return (
-    <Story>
+    <Journey estimator={
       <Estimator
         destinations={places
           .filter((d) => d.scope === "kerala" || d.approxKmFromThrissur < 1200)
@@ -22,6 +22,6 @@ export default async function HomePage() {
         whatsappE164={settings.whatsappE164}
         phoneE164={settings.phoneE164}
       />
-    </Story>
+    } />
   );
 }

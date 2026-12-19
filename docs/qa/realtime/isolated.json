@@ -1,0 +1,15 @@
+{
+  "startup": 1167,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "lcp": 13600,
+  "cls": 0.0006675670398769719,
+  "longTasks": 63,
+  "meanAnimationFps": 18.1,
+  "frames": 173,
+  "p95FrameMs": 117,
+  "journeyBytes": 1990755,
+  "journeyRequests": 5,
+  "heapUsedBytes": 28582091,
+  "navigationResponseMs": 41,
+  "errors": []
+}

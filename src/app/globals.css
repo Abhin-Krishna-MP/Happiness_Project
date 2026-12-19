@@ -88,3 +88,7 @@
 
 @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes marquee { to { transform: translateX(-50%); } }
+
+#main:has(> .gj) {
+  padding-bottom: 0;
+}
