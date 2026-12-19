@@ -25,6 +25,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  devIndicators: false,
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: "4mb" } }, // image uploads are capped at 3 MB in the app
   images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }] },
