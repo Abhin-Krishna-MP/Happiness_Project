@@ -14,12 +14,12 @@ export function Satin({ rig }: Control) {
     const { progress: p, paused } = rig.current;
     if (!paused) clock.current += Math.min(dt, 0.06);
     shape(p, clock.current);
-    const { asphalt: road, lift } = silkState(p);
+    const { unroll, asphalt: road, lift } = silkState(p);
     paving.value = road;
     feed.value = p * 3 - clock.current * 0.012;
-    mat.metalness = mix(0.58, 0.035, road);
-    mat.roughness = mix(0.34, 0.89, road);
-    mat.color.setRGB(0.78 - 0.18 * lift, 0.34 - 0.119 * lift, 0.064);
+    mat.metalness = mix(mix(0.72, 0.58, unroll), 0.035, road);
+    mat.roughness = mix(mix(0.25, 0.34, unroll), 0.89, road);
+    mat.color.setRGB(mix(0.92, 0.78, unroll) - 0.18 * lift, mix(0.46, 0.34, unroll) - 0.119 * lift, mix(0.085, 0.064, unroll));
     mat.sheen = 0.28 * (1 - road);
     mat.anisotropy = 0.65 * (1 - road) + 0.001;
   });

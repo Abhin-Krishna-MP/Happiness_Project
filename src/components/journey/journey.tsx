@@ -1,9 +1,11 @@
 "use client";
 
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowRight, MapPin, Pause, Play } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { useSiteState } from "@/components/providers/site-state";
 import { Logo } from "@/components/ui/logo";
+import { AssistantWidget } from "@/components/layout/assistant-widget";
+import { waMessages } from "@/lib/whatsapp";
 import { ServicePanel, type PanelRequest } from "./service-panel";
 import { chapters, clamp, copy, ease, segment, fallbacks, type Chapter } from "./timeline";
 import type { Rig } from "./flight";
@@ -11,6 +13,7 @@ import dynamic from "next/dynamic";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "@fontsource-variable/cormorant-garamond/wght.css";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 import "@fontsource-variable/manrope/wght.css";
 import "./journey.css";
 
@@ -39,7 +42,7 @@ const aliases: Record<string, Chapter> = {
 };
 
 export function Journey({ estimator }: { estimator: ReactNode }) {
-  const { catalog, enquiryOpen, whatsappModal } = useSiteState();
+  const { catalog, enquiryOpen, whatsappModal, openWhatsappPreview, assistantOpen, setAssistantOpen } = useSiteState();
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const sync = useRef<() => void>(() => {});
@@ -209,9 +212,19 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     .map((slug) => catalog.destinations.find((place) => place.slug === slug))
     .filter((place) => place !== undefined);
   const request = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (scene.id === "opening") go("tours");
+    if (scene.id === "opening") open({ type: "tours" }, event.currentTarget);
     else open({ type: scene.id === "closing" ? "contact" : scene.id }, event.currentTarget);
   };
+  const topNavItems: { label: string; target: Chapter; active: boolean }[] = [
+    { label: "Tours", target: "tours", active: scene.id === "tours" },
+    { label: "Vehicles", target: "vehicles", active: scene.id === "vehicles" },
+    { label: "Events", target: "events", active: scene.id === "events" },
+  ];
+  const serviceRail = [
+    { num: "01", id: "tours" as Chapter, label: "TOURS" },
+    { num: "02", id: "vehicles" as Chapter, label: "VEHICLES" },
+    { num: "03", id: "events" as Chapter, label: "EVENTS" },
+  ];
 
   function rotate(node: HTMLElement, angle: number) {
     const r = ribbonFrame.current;
@@ -281,6 +294,13 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
         )}
         <div className="gj-atmosphere" aria-hidden="true" />
         <div className="gj-grade" aria-hidden="true" />
+        {/* Opening-only exact extracted corner foliage & etched heritage skyline */}
+        <div className="gj-opening-decor" aria-hidden="true">
+          <img src="/journey/ui/leaf-tl.webp" alt="" className="gj-leaf-tl" />
+          <img src="/journey/ui/leaf-tr.webp" alt="" className="gj-leaf-tr" />
+          <img src="/journey/ui/heritage-skyline.webp" alt="" className="gj-skyline" />
+          <img src="/journey/ui/leaf-bl.webp" alt="" className="gj-leaf-bl" />
+        </div>
         <header className="gj-header">
           <button
             className="gj-brand"
@@ -288,15 +308,15 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             onClick={() => go("opening")}
             aria-label="Happiness Projects, opening"
           >
-            <Logo />
+            <Logo variant="lockup" />
           </button>
-          <nav className="gj-top-nav" aria-label="Services">
-            {chapters.slice(1, 4).map((item) => (
+          <nav className="gj-top-nav" aria-label="Primary navigation">
+            {topNavItems.map((item) => (
               <button
-                key={item.id}
+                key={item.label}
                 type="button"
-                aria-current={scene.id === item.id ? "true" : undefined}
-                onClick={() => go(item.id)}
+                aria-current={item.active ? "page" : undefined}
+                onClick={() => go(item.target)}
               >
                 {item.label}
               </button>
@@ -312,22 +332,52 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
               )
             }
           >
-            Enquire <ArrowRight aria-hidden="true" />
+            <span>Enquire</span>
+            <svg width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M1 7h21M16 1l6 6-6 6" />
+            </svg>
           </button>
         </header>
 
-        <section className="gj-copy" aria-labelledby="gj-heading" key={scene.id}>
-          <p className="gj-kicker">{scene.label}</p>
+        <section className={scene.id === "opening" ? "gj-copy gj-copy-opening" : "gj-copy"} aria-labelledby="gj-heading" key={scene.id}>
+          {scene.label && <p className="gj-kicker">{scene.label}</p>}
           <h1 id="gj-heading">
-            {scene.lines.map((line) => (
-              <span key={line}>{line}</span>
+            {scene.lines.map((line, i) => (
+              <span key={line} className={scene.id === "opening" ? `gj-line-${i}` : undefined}>
+                {line}
+              </span>
             ))}
           </h1>
-          {scene.description && <p className="gj-description">{scene.description}</p>}
+          {scene.id === "opening" && (
+            <svg className="gj-gold-swoosh" viewBox="0 0 240 30" fill="none" aria-hidden="true">
+              <path d="M4 22C60 8 150 6 236 8" stroke="#d09a22" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            </svg>
+          )}
+          {scene.description && (
+            <p className="gj-description">
+              {scene.description.split("\n").map((part, idx, arr) => (
+                <span key={part}>
+                  {part}
+                  {idx < arr.length - 1 && <br />}
+                </span>
+              ))}
+            </p>
+          )}
           <div className="gj-actions">
-            <button className="gj-button" type="button" onClick={request}>
-              {scene.action} {chapter === 0 ? <ArrowDown aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
-            </button>
+            {scene.id === "opening" ? (
+              <button className="gj-book-btn" type="button" onClick={request}>
+                <span className="gj-book-label">{scene.action}</span>
+                <span className="gj-book-arrow" aria-hidden="true">
+                  <svg width="22" height="14" viewBox="0 0 24 14" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M1 7h21M16 1l6 6-6 6" />
+                  </svg>
+                </span>
+              </button>
+            ) : (
+              <button className="gj-button" type="button" onClick={request}>
+                {scene.action} <ArrowRight aria-hidden="true" />
+              </button>
+            )}
             {scene.id === "vehicles" && (
               <button
                 className="gj-text-button"
@@ -367,38 +417,101 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
           </div>
         )}
 
-        <div className="gj-bottom">
+        <div className="gj-float-stack" aria-label="Quick contact">
           <button
-            className="gj-motion"
             type="button"
-            aria-label={
-              reduced ? "Reduced motion enabled by system preference" : paused ? "Resume motion" : "Pause motion"
-            }
-            title={reduced ? "Reduced motion enabled" : paused ? "Resume motion" : "Pause motion"}
-            aria-pressed={paused || reduced}
-            aria-disabled={reduced || undefined}
-            onClick={() => {
-              if (!reduced) setPaused((value) => !value);
-            }}
+            className="gj-float-btn"
+            aria-label="Chat on WhatsApp"
+            title="WhatsApp"
+            onClick={() => openWhatsappPreview(waMessages.general(), "General Enquiry")}
           >
-            {paused || reduced ? <Play aria-hidden="true" size={15} /> : <Pause aria-hidden="true" size={15} />}
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 25l1.8-6A11 11 0 1 1 9 23.2z" />
+              <path d="M10 9c-1 2 0 5 3 8s6 4 8 3c.5-1 .3-1.7-.3-2l-2-1c-.6-.2-1 .3-1.4.8-1.5-.6-3.2-2.3-3.8-3.8.5-.4 1-.8.8-1.4l-1-2c-.3-.6-1-.8-2.3-.6z" fill="currentColor" stroke="none" />
+            </svg>
           </button>
-          <nav className="gj-rail" aria-label="Journey chapters">
-            <span className="gj-rail-line" aria-hidden="true" />
-            {chapters.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                aria-current={scene.id === item.id ? "step" : undefined}
-                onClick={() => go(item.id)}
-              >
-                <span className="gj-rail-dot" />
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
+          <a
+            href={`tel:${catalog.settings.phoneE164}`}
+            className="gj-float-btn"
+            aria-label={`Call ${catalog.settings.phoneDisplay}`}
+            title="Call"
+          >
+            <svg width="23" height="23" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true">
+              <path d="M6 2l4 1 1 5-3 2c1.6 3.4 4.6 6.4 8 8l2-3 5 1 1 4c0 2-2 4-4 4C10 24 2 16 2 6c0-2 2-4 4-4z" />
+            </svg>
+          </a>
+          <button
+            type="button"
+            className="gj-float-btn"
+            aria-label={assistantOpen ? "Close Travel Concierge" : "Open Travel Concierge"}
+            aria-expanded={assistantOpen}
+            title="Travel Concierge"
+            onClick={() => setAssistantOpen(!assistantOpen)}
+          >
+            <svg width="25" height="25" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+              <rect x="4" y="8" width="20" height="15" rx="5" />
+              <rect x="13" y="3" width="2" height="5" />
+              <circle cx="14" cy="3" r="2" />
+              <rect x="1" y="13" width="3" height="5" rx="1.5" />
+              <rect x="24" y="13" width="3" height="5" rx="1.5" />
+              <circle cx="10" cy="15" r="2.2" fill="#fffaf0" />
+              <circle cx="18" cy="15" r="2.2" fill="#fffaf0" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="gj-bottom">
+          <div className="gj-bottom-pill">
+            <button
+              className="gj-motion"
+              type="button"
+              aria-label={
+                reduced ? "Reduced motion enabled by system preference" : paused ? "Resume motion" : "Pause motion"
+              }
+              title={reduced ? "Reduced motion enabled" : paused ? "Resume motion" : "Pause motion"}
+              aria-pressed={paused || reduced}
+              aria-disabled={reduced || undefined}
+              onClick={() => {
+                if (!reduced) setPaused((value) => !value);
+              }}
+            >
+              {paused || reduced ? (
+                <svg width="18" height="20" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true">
+                  <path d="M5 2l12 9-12 9z" />
+                </svg>
+              ) : (
+                <svg width="18" height="20" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true">
+                  <rect x="3" y="2" width="5" height="18" rx="1" />
+                  <rect x="12" y="2" width="5" height="18" rx="1" />
+                </svg>
+              )}
+            </button>
+            <nav className="gj-rail" aria-label="Journey chapters">
+              {serviceRail.map((item, idx) => (
+                <div key={item.id} className="gj-rail-seg">
+                  <button
+                    type="button"
+                    aria-current={scene.id === item.id ? "step" : undefined}
+                    onClick={() => go(item.id)}
+                  >
+                    <span className="gj-rail-num">{item.num}</span>
+                    <span className="gj-rail-label">{item.label}</span>
+                  </button>
+                  <span className="gj-rail-track" aria-hidden="true">
+                    <b
+                      style={{
+                        width: `calc(clamp(0, (var(--gj-progress, 0) - ${idx * 0.33}) / 0.33, 1) * 100%)`,
+                      }}
+                    />
+                  </span>
+                  {idx < serviceRail.length - 1 && <span className="gj-rail-sep" aria-hidden="true" />}
+                </div>
+              ))}
+            </nav>
+          </div>
         </div>
       </div>
+      <AssistantWidget hideTrigger />
       {panel && <ServicePanel request={panel} onClose={close} estimator={estimator} />}
     </div>
   );
