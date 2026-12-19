@@ -1,56 +1,169 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useLoader } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei/core/Texture";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as T from "three";
 import { ground, laneWidth, roadCenter } from "./flight";
 import { ease } from "./timeline";
 import type { Control } from "./satin";
 
 const { sin, cos, abs } = Math;
+const ARCH_X = 3.61;
+const ARCH_BASE_Y = -0.02;
+const ARCH_FRONT_Z = 2.52;
+const ARCH_RADIUS = 1.65;
+const ARCH_SPRING_Y = 3.89;
+
+const ARCH_PBR_SETS: Record<string, { prefix: string; normal: number; repeat?: boolean }> = {
+  SandstoneBase: { prefix: "sandstone_base", normal: 0.65, repeat: true },
+  PilasterScroll: { prefix: "pilaster_scroll", normal: 1.45 },
+  RosettePanel: { prefix: "rosette_panel", normal: 1.55 },
+  ArchivoltScroll: { prefix: "archivolt_scroll", normal: 1.5 },
+  CapitalFrieze: { prefix: "capital_frieze", normal: 1.45 },
+  KeystoneCrest: { prefix: "keystone_crest", normal: 2.0 },
+};
+
+const ARCH_FOLIAGE_TINTS: Record<string, { file: string; color: string; roughness: number }> = {
+  VineLeafDark: { file: "vine_leaf", color: "#c2e0ad", roughness: 0.38 },
+  VineLeafMid: { file: "vine_leaf", color: "#f2ffe0", roughness: 0.35 },
+  VineLeafBright: { file: "vine_leaf", color: "#ffffdb", roughness: 0.34 },
+  PalmFrond: { file: "palm_frond", color: "#f0ffe0", roughness: 0.45 },
+};
+
+const ARCH_TEX_URLS = [
+  ...Object.values(ARCH_PBR_SETS).flatMap(({ prefix }) => [
+    `/journey/arch/${prefix}_albedo.webp`,
+    `/journey/arch/${prefix}_normal.webp`,
+    `/journey/arch/${prefix}_rough.webp`,
+  ]),
+  "/journey/arch/vine_leaf.webp",
+  "/journey/arch/palm_frond.webp",
+];
+
 function arcade() {
   const face = new T.Shape();
-  face.moveTo(-18, 0);
-  for (const x of [3.61, 9.01, 14.41]) {
-    face.lineTo(x - 2.14, 0);
-    face.lineTo(x - 2.14, 3.12);
-    face.absarc(x, 3.12, 2.14, Math.PI, 0, true);
-    face.lineTo(x + 2.14, 0);
-  }
-  face.lineTo(18, 0);
-  face.lineTo(18, 16);
-  face.lineTo(-18, 16);
+  face.moveTo(-24, -0.2);
+  face.lineTo(ARCH_X - ARCH_RADIUS, -0.2);
+  face.lineTo(ARCH_X - ARCH_RADIUS, ARCH_SPRING_Y);
+  face.absarc(ARCH_X, ARCH_SPRING_Y, ARCH_RADIUS, Math.PI, 0, true);
+  face.lineTo(ARCH_X + ARCH_RADIUS, -0.2);
+  face.lineTo(24, -0.2);
+  face.lineTo(24, 18);
+  face.lineTo(-24, 18);
   face.closePath();
   const geo = new T.ExtrudeGeometry(face, {
-    depth: 1.1,
-    bevelThickness: 0.038,
-    bevelSize: 0.035,
-    bevelSegments: 3,
-    curveSegments: 32,
+    depth: 0.40,
+    bevelThickness: 0.015,
+    bevelSize: 0.01,
+    bevelSegments: 2,
+    curveSegments: 48,
   });
   const { position: pos, uv } = geo.attributes;
-  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + 7.2) / 15, (pos.getY(i) + 0.2) / 6.85);
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + 12.5) / 26, (pos.getY(i) + 1.5) / 15);
   return geo;
 }
 export function Veranda() {
   const plaster = useTexture("/story/studio.webp");
   plaster.colorSpace = T.SRGBColorSpace;
+  plaster.wrapS = plaster.wrapT = T.ClampToEdgeWrapping;
+  plaster.needsUpdate = true;
+  const archTexList = useTexture(ARCH_TEX_URLS);
+  const archGltf = useLoader(GLTFLoader, "/journey/opening-arch.glb");
+  const archModel = useMemo(() => {
+    const texByUrl = new Map<string, T.Texture>();
+    ARCH_TEX_URLS.forEach((url, i) => {
+      const t = archTexList[i];
+      t.flipY = false;
+      t.anisotropy = 4;
+      t.colorSpace = /_(normal|rough)\.webp$/.test(url) ? T.NoColorSpace : T.SRGBColorSpace;
+      t.needsUpdate = true;
+      texByUrl.set(url, t);
+    });
+    const model = archGltf.scene.clone(true);
+    const created: T.Material[] = [];
+    model.traverse((obj) => {
+      if (!(obj instanceof T.Mesh)) return;
+      const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      const matName = srcMat?.name ?? "";
+      const stoneCfg = ARCH_PBR_SETS[matName];
+      const foliageCfg = ARCH_FOLIAGE_TINTS[matName];
+      if (stoneCfg) {
+        const map = texByUrl.get(`/journey/arch/${stoneCfg.prefix}_albedo.webp`)!;
+        const normalMap = texByUrl.get(`/journey/arch/${stoneCfg.prefix}_normal.webp`)!;
+        const roughnessMap = texByUrl.get(`/journey/arch/${stoneCfg.prefix}_rough.webp`)!;
+        if (stoneCfg.repeat) {
+          for (const tx of [map, normalMap, roughnessMap]) {
+            tx.wrapS = tx.wrapT = T.RepeatWrapping;
+            tx.needsUpdate = true;
+          }
+        } else {
+          for (const tx of [map, normalMap, roughnessMap]) {
+            tx.wrapS = tx.wrapT = T.ClampToEdgeWrapping;
+            tx.needsUpdate = true;
+          }
+        }
+        const m = new T.MeshStandardMaterial({
+          name: matName,
+          map,
+          normalMap,
+          normalScale: new T.Vector2(stoneCfg.normal, stoneCfg.normal),
+          roughnessMap,
+          roughness: 1,
+          metalness: 0,
+          envMapIntensity: 0.42,
+        });
+        obj.material = m;
+        created.push(m);
+      } else if (foliageCfg) {
+        const map = texByUrl.get(`/journey/arch/${foliageCfg.file}.webp`)!;
+        map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
+        map.needsUpdate = true;
+        const m = new T.MeshStandardMaterial({
+          name: matName,
+          map,
+          color: foliageCfg.color,
+          side: T.DoubleSide,
+          alphaTest: 0.42,
+          transparent: false,
+          depthWrite: true,
+          roughness: foliageCfg.roughness,
+          metalness: 0,
+          envMapIntensity: 0.46,
+        });
+        obj.material = m;
+        created.push(m);
+      }
+    });
+    model.userData.createdMaterials = created;
+    return model;
+  }, [archGltf, archTexList]);
+  useEffect(
+    () => () => {
+      const created = archModel.userData.createdMaterials as T.Material[] | undefined;
+      created?.forEach((m) => m.dispose());
+    },
+    [archModel],
+  );
   const wall = useMemo(arcade, []);
   return (
     <group>
-      <mesh geometry={wall} position-z={1.42}>
-        <meshBasicMaterial color="#fff1e7" map={plaster} toneMapped={false} />
+      <mesh geometry={wall} position-z={1.44}>
+        <meshBasicMaterial color="#fff4ea" map={plaster} toneMapped={false} />
       </mesh>
+      <primitive object={archModel} position={[ARCH_X, ARCH_BASE_Y, ARCH_FRONT_Z]} />
+      <pointLight color="#fff4e0" position={[ARCH_X - 2.6, 3.6, 6.2]} intensity={3.6} distance={15} decay={1.5} />
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 8]}>
-        <planeGeometry args={[37, 14]} />
+        <planeGeometry args={[48, 16]} />
         <meshPhysicalMaterial
-          color="#d5b990"
-          roughness={0.25}
-          metalness={0.19}
+          color="#d9c29e"
+          roughness={0.28}
+          metalness={0.14}
           map={plaster}
-          envMapIntensity={0.84}
+          envMapIntensity={0.78}
         />
       </mesh>
-      <Shade x={3.35} y={0.001} z={4.79} w={6.1} h={1.9} strength={0.73} />
+      <Shade x={ARCH_X} y={0.001} z={3.05} w={6.4} h={1.8} strength={0.55} />
+      <Shade x={3.61} y={0.001} z={4.05} w={5.2} h={1.3} strength={0.34} />
     </group>
   );
 }

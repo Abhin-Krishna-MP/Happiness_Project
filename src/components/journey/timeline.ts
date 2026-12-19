@@ -35,10 +35,10 @@ export function segment(progress: number) {
 export const copy = [
   {
     id: "opening",
-    label: "Kerala tours · Vehicle booking · Event management",
-    lines: ["Beyond", "the journey."],
-    description: "Extraordinary journeys. Effortless travel. Unforgettable celebrations.",
-    action: "Explore Experiences",
+    label: "",
+    lines: ["Explore", "Beyond", "the Journey"],
+    description: "Curated Trips. Seamless Travel.\nUnforgettable Events.",
+    action: "Book Now",
   },
   {
     id: "tours",

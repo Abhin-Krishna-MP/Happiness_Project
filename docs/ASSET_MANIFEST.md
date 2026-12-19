@@ -7,7 +7,9 @@ The live stage uses original project geometry and the following local assets. Th
 | `/journey/valley.webp` | Generated mountain panorama on the distant horizon. |
 | `/journey/tea.webp` | Generated tileable canopy texture mapped over shaped hills and banks. |
 | `/journey/grove.webp` | Generated transparent coconut grove atlas on instanced planes. |
-| `/story/studio.webp` | Generated plaster and light texture on the arcade and floor. |
+| `/journey/opening-arch.glb`, `/journey/arch/*.webp` | Project-created ornate carved heritage arch, trailing vines and palm fronds from `assets/journey/opening-arch.blend`. Rebuild source maps with `python3 assets/journey/build_arch_textures.py` and geometry with `blender -b -P assets/journey/build_arch.py`. Runtime uses slim 586 KB geometry GLB plus 572 KB same-origin WebP PBR maps (no blob fetches). |
+| `/journey/ui/leaf-tl.webp`, `/journey/ui/leaf-tr.webp`, `/journey/ui/leaf-bl.webp`, `/journey/ui/heritage-skyline.webp` | Representative opening-chapter decorative corner foliage and etched heritage skyline artwork (hills, Kerala houseboat, palms, Taj Mahal palace, Gateway arch and temple gopuram) extracted from the supplied `Happiness Projects – Homepage.html` reference artwork. Transparent RGBA master PNGs live in `assets/journey/source/ui/`; optimized runtime WebP derivatives live in `public/journey/ui/` (82.8 KB total). |
+| `/story/studio.webp` | Generated plaster and light texture on the arcade wall and floor. |
 | `/story/coach.glb`, `/story/coach.webp` | Project model and generated atlas. Rebuild with `node scripts/build-coach.mjs`. |
 | `/journey/supper.glb`, `/journey/trellis.glb` | Original Blender geometry and materials from `assets/journey/garden.blend`. Run `blender -b -t 2 -P assets/journey/build_garden.py` from the project root to regenerate. Save hand edits separately before regenerating. |
 | Scene lighting | Three.js RoomEnvironment with generated PMREM, hemisphere and directional lights, local reception lamps and point sprites. Three.js is MIT licensed. |

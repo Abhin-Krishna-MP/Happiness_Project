@@ -16,9 +16,9 @@ const lerp = MathUtils.lerp;
 // World units are metres. The camera tracks down -Z from the veranda to the reception.
 // t, x, y, z, horizontal and vertical gaze offsets per metre, vertical FOV
 const flight = [
-  [0, 0.28, 2.23, 12.65, 0, -0.035, 44],
-  [0.105, 0.68, 2.09, 9.8, 0.07, -0.054, 45],
-  [0.17, 3.51, 2.62, 3.65, 0.01, -0.08, 51],
+  [0, 0.28, 2.7, 15.0, 0, 0.018, 44],
+  [0.105, 0.78, 2.45, 10.6, 0.08, -0.025, 45],
+  [0.17, 3.61, 2.62, 2.45, 0.01, -0.08, 51],
   [0.225, 3.45, 3, -4, -0.16, -0.21, 51],
   [0.3, 1.5, 4.45, -12, -0.175, -0.167, 49],
   [0.38, -1.9, 1.2, -23, -0.06, -0.151, 48],
@@ -60,42 +60,45 @@ export function cameraPose(p: number, aspect: number) {
   };
 }
 
-const loop = new CatmullRomCurve3(
+// Continuous arc-length follow-the-leader silk rail:
+//   [0..10]  exact opening wrap around the carved arch (visible at p = 0)
+//   [10..15] rotates smoothly up & forward over the outer upper-right arch shoulder (zero stone collision)
+//   [15..22] glides dead-center straight through the clear arch opening into Munnar's hills
+const railCurve = new CatmullRomCurve3(
   [
-    [9, 1.05, 4.82],
-    [4.42, 0.89, 4.35],
-    [2.48, 0.52, 4.43],
-    [1.47, 0.78, 5.21],
-    [1.15, 1.76, 5.47],
-    [2.38, 2.46, 5.11],
-    [4.65, 2.98, 5.79],
-    [5.65, 3.72, 5.36],
-    [4.64, 4.02, 3.47],
-    [3.59, 3.1, 1.45],
-    [3.45, 2.32, -3.55],
+    [1.68, 2.52, 2.14], // -1: hidden cleanly behind the left carved pilaster (no visible cut end at p = 0)
+    [1.22, 2.40, 2.14], // 0: emerges from behind the left pillar edge against the sunlit cream wall
+    [0.42, 2.02, 2.86], // 1: sweeping outward left
+    [0.08, 1.38, 3.68], // 2: wide left outer bend
+    [0.74, 0.96, 4.04], // 3: lower-left sweep
+    [1.82, 0.98, 4.10], // 4: IN FRONT of left carved pilaster
+    [3.02, 0.72, 4.12], // 5: sleek low U-dip across arch opening
+    [4.28, 0.88, 4.10], // 6: gently rising right
+    [5.48, 1.85, 3.96], // 7: IN FRONT of right carved pilaster
+    [6.66, 3.10, 3.60], // 8: wide right sweep
+    [7.02, 4.15, 2.86], // 9: outer right turn
+    [6.18, 4.92, 2.14], // 10: tucked cleanly behind upper-right arch shoulder (END of p = 0 wrap)
+    [5.52, 5.78, 2.08], // 11: rotates smoothly up around outer arch shoulder
+    [4.68, 6.50, 2.66], // 12: clears top-right crown smoothly
+    [3.64, 6.40, 3.74], // 13: sweeps cleanly forward above keystone
+    [2.98, 4.92, 4.55], // 14: graceful downward curve in front of opening
+    [3.32, 3.18, 4.05], // 15: aligns straight into dead-center of portal
+    [3.61, 2.05, 2.65], // 16: glides STRAIGHT INTO clear arch opening
+    [3.61, 1.70, 1.15], // 17: cleanly through barrel vault soffit
+    [3.52, 1.32, -2.5], // 18: emerging straight into Munnar hills
+    [2.65, -0.15, -8.0], // 19
+    [0.85, -1.95, -15.0], // 20
+    [1.85, -3.3, -23.0], // 21
+    [3.1, -3.65, -31.0], // 22
   ].map((v) => new Vector3(...v)),
 );
-const extended = new CatmullRomCurve3(
-  [
-    [9, 0.8, 10],
-    [6, 0.35, 6],
-    [3.87, 0.94, 4],
-    [2.09, 1.17, 1.5],
-    [2.91, 2, -1],
-    [5.16, 1.52, -3.4],
-    [6.05, 0.08, -6.8],
-    [1.26, -1.77, -11],
-    [-1.43, -2.58, -17],
-    [1.86, -3.38, -23],
-    [3.1, -3.65, -31],
-  ].map((v) => new Vector3(...v)),
-);
+// Exact normalized arc-length fraction where control point 10 sits behind the upper-right arch shoulder
+const RAIL_OPEN_END = 0.232;
+const RAIL_EXIT_TAIL = 0.56; // keeps trailing end flowing into the arch opening at p = 0.19
 export const rows = 168,
   cols = 28;
-const opening = Array.from({ length: rows + 1 }, (_, i) => loop.getPoint(i / rows));
-const exit = opening.map((_, i) => extended.getPoint(i / rows));
 export function silkState(p: number) {
-  const unroll = ease(0.025, 0.185, p),
+  const unroll = ease(0.015, 0.19, p),
     hills = ease(0.144, 0.268, p),
     road = ease(0.378, 0.493, p);
   const lift = ease(0.63, 0.775, p),
@@ -112,7 +115,14 @@ export function center(row: number, p: number, s: ReturnType<typeof silkState>, 
     0.12 * ease(0.645, 0.677, p) * (1 - ease(0.707, 0.736, p));
   const rising = ease(0.701 - 0.003 * (d - 58), 0.747 - 0.003 * (d - 58), p) * ease(0.636, 0.692, p);
   const y = ground + 0.045 + high + rising * (5.87 + 0.48 * Math.cos(u * 18)) - s.finish * (1 - u) * 1.4;
-  target.copy(opening[row]).lerp(exit[row], s.unroll);
+
+  // Follow-the-leader sliding window along railCurve: leading end rotates over the arch and
+  // enters straight through the opening while the trailing end follows the exact same path.
+  const slide = ease(0.008, 0.185, p);
+  const tail = lerp(0, RAIL_EXIT_TAIL, slide);
+  const head = lerp(RAIL_OPEN_END, 1, slide);
+  railCurve.getPointAt(lerp(tail, head, u), target);
+
   target.x = lerp(target.x, lerp(x, 1.58 + 2.3 * Math.sin(u * 7), s.lift), s.hills);
   target.x -=
     (3.35 + 0.83 * Math.cos(u * 8)) * Math.sin(Math.PI * rising) +

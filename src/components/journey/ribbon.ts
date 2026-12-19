@@ -16,27 +16,40 @@ export function textile() {
   const path = Array.from({ length: rows + 1 }, () => new T.Vector3());
   const axis = new T.Vector3(),
     across = new T.Vector3(),
+    ptAxis = new T.Vector3(),
     normal = new T.Vector3(),
     point = new T.Vector3();
   function shape(p: number, time: number) {
     const state = silkState(p);
     const { hills, unroll, road, asphalt, lift, finish } = state;
     for (let i = 0; i <= rows; i++) center(i, p, state, path[i]);
+    ptAxis.set(0, 1, 0);
     for (let i = 0; i <= rows; i++) {
       const u = i / rows;
       const phase = 13 * u - 39 * p + 0.115 * sin(time * 0.74 + u * 7);
       axis.subVectors(path[Math.min(i + 1, rows)], path[Math.max(i - 1, 0)]).normalize();
-      // Use a common width vector at each station during the entire morph.
+      // Parallel-transport the ribbon width vector along the helical rail (zero flips/pinches on loops).
+      ptAxis.addScaledVector(axis, -axis.dot(ptAxis));
+      if (ptAxis.lengthSq() < 1e-6) ptAxis.set(1, 0, 0).addScaledVector(axis, -axis.x);
+      ptAxis.normalize();
       const yaw = 1 - ease(0.135, 0.22, p);
       across.set(-axis.y * yaw + 1 - yaw, axis.x * yaw, 0);
       across.addScaledVector(axis, -axis.dot(across)).normalize();
+      across.lerp(ptAxis, 1 - hills).normalize();
+      across.addScaledVector(axis, -axis.dot(across)).normalize();
+      const openTwist =
+        0.48 * sin(u * Math.PI * 2.2 - 0.65) + 0.16 * cos(u * Math.PI * 3.6 + 0.25);
       const bank =
-        (0.83 * sin(phase * 0.78 + 1.09) + 0.26 * cos(phase * 1.35)) * (1 - hills) +
+        mix(openTwist, 0.83 * sin(phase * 0.78 + 1.09) + 0.26 * cos(phase * 1.35), unroll) * (1 - hills) +
         hills * (0.35 * sin(phase) + 0.09 * cos(phase * 1.82)) * (1 - asphalt) * (1 - lift) +
         lift * 0.08 * sin(phase);
       across.applyAxisAngle(axis, bank * (1 - ease(0.39, 0.46, p) + ease(0.689, 0.743, p)));
       normal.crossVectors(axis, across).normalize();
-      const hem = mix(0.54 + 0.13 * sin(u * 7 + 1), 0.64 + 0.18 * cos(phase), unroll);
+      // Sumptuous thick sculpted satin width (matching the earlier bold ribbon) tapering gently into the portal
+      const openWidth =
+        0.46 + 0.16 * sin(u * Math.PI * 1.85) ** 2 + 0.07 * sin(u * Math.PI * 3.1);
+      const portalWidth = 0.44 + 0.10 * sin(u * Math.PI * 2.2);
+      const hem = mix(openWidth, portalWidth, unroll);
       const span = mix(mix(hem, 1.02 + 0.24 * sin(phase), hills), laneWidth, road);
       const peel = ease(0.645, 0.692, p) * (1 - ease(0.711, 0.751, p));
       const half = mix(mix(span, 10 - 3.5 * finish, lift), 1.26 + u * 3.12, peel);
@@ -44,7 +57,11 @@ export function textile() {
         // Roll both selvages back under the cloth using the outer two columns.
         const hemRow = j === 0 || j === cols;
         const v = T.MathUtils.clamp(((j - 1) / (cols - 2)) * 2 - 1, -1, 1);
-        const pleat = sin(v * 7.4 + phase * 0.68) * 0.035 + sin(phase + v * 2.6) * 0.06 + 0.13 * v * v;
+        const openPleat =
+          0.052 * sin(v * 6.2 + u * 6.5) + 0.032 * cos(v * 10.5 + u * 4.5) + 0.095 * v * v;
+        const journeyPleat =
+          sin(v * 7.4 + phase * 0.68) * 0.035 + sin(phase + v * 2.6) * 0.06 + 0.13 * v * v;
+        const pleat = mix(openPleat, journeyPleat, unroll);
         const drape =
           0.48 * cos(v * 13.2 + 0.48 * sin(phase)) + 0.155 * sin(v * 25 + phase * 0.62) + 0.31 * sin(phase);
         const fold = mix(pleat * (1 - asphalt), drape, ease(0.699, 0.768, p)) - (hemRow ? 0.011 : 0);

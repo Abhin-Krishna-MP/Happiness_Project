@@ -22,7 +22,7 @@ const START: Msg = {
   text: "Welcome to the Happiness Projects Concierge. Ask about Kerala & India packages, vehicles, or event planning. All answers reflect our published offerings — our team confirms live availability and final quotations personally.",
 };
 
-export function AssistantWidget() {
+export function AssistantWidget({ hideTrigger = false }: { hideTrigger?: boolean }) {
   const { assistantOpen, setAssistantOpen, openEnquiry } = useSiteState();
   const [msgs, setMsgs] = useState<Msg[]>([START]);
   const [text, setText] = useState("");
@@ -81,17 +81,19 @@ export function AssistantWidget() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setAssistantOpen(!assistantOpen)}
-        aria-expanded={assistantOpen}
-        aria-controls="assistant-panel"
-        aria-label={assistantOpen ? "Close Travel Concierge" : "Open Travel Concierge"}
-        className="fixed bottom-4 right-[126px] z-40 hidden h-10 items-center gap-2 rounded-full border border-gold/35 bg-emerald/95 px-3.5 text-ivory shadow-lift backdrop-blur-md transition hover:bg-teal lg:flex"
-      >
-        {assistantOpen ? <X className="h-5 w-5" /> : <Sparkles className="h-4 w-4 text-gold" />}
-        <span className="text-xs font-semibold tracking-wide">Travel Concierge</span>
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={() => setAssistantOpen(!assistantOpen)}
+          aria-expanded={assistantOpen}
+          aria-controls="assistant-panel"
+          aria-label={assistantOpen ? "Close Travel Concierge" : "Open Travel Concierge"}
+          className="fixed bottom-4 right-[126px] z-40 hidden h-10 items-center gap-2 rounded-full border border-gold/35 bg-emerald/95 px-3.5 text-ivory shadow-lift backdrop-blur-md transition hover:bg-teal lg:flex"
+        >
+          {assistantOpen ? <X className="h-5 w-5" /> : <Sparkles className="h-4 w-4 text-gold" />}
+          <span className="text-xs font-semibold tracking-wide">Travel Concierge</span>
+        </button>
+      )}
 
       <AnimatePresence>
         {assistantOpen && (
