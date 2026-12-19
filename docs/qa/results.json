@@ -1,0 +1,369 @@
+{
+  "matrix": [
+    {
+      "width": 1440,
+      "height": 900,
+      "shots": [
+        [
+          0,
+          "opening.webp"
+        ],
+        [
+          6,
+          "opening.webp"
+        ],
+        [
+          12,
+          "threshold.webp"
+        ],
+        [
+          17,
+          "threshold.webp"
+        ],
+        [
+          22,
+          "tours.webp"
+        ],
+        [
+          30,
+          "tours.webp"
+        ],
+        [
+          38,
+          "tours.webp"
+        ],
+        [
+          43,
+          "road.webp"
+        ],
+        [
+          48,
+          "vehicles.webp"
+        ],
+        [
+          56,
+          "vehicles.webp"
+        ],
+        [
+          64,
+          "canopy.webp"
+        ],
+        [
+          70,
+          "canopy.webp"
+        ],
+        [
+          76,
+          "events.webp"
+        ],
+        [
+          84,
+          "events.webp"
+        ],
+        [
+          92,
+          "closing.webp"
+        ],
+        [
+          100,
+          "closing.webp"
+        ]
+      ],
+      "overflow": 0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "shots": [
+        [
+          0,
+          "opening.webp"
+        ],
+        [
+          6,
+          "opening.webp"
+        ],
+        [
+          12,
+          "threshold.webp"
+        ],
+        [
+          17,
+          "threshold.webp"
+        ],
+        [
+          22,
+          "tours.webp"
+        ],
+        [
+          30,
+          "tours.webp"
+        ],
+        [
+          38,
+          "tours.webp"
+        ],
+        [
+          43,
+          "road.webp"
+        ],
+        [
+          48,
+          "vehicles.webp"
+        ],
+        [
+          56,
+          "vehicles.webp"
+        ],
+        [
+          64,
+          "vehicles.webp"
+        ],
+        [
+          70,
+          "canopy.webp"
+        ],
+        [
+          76,
+          "events.webp"
+        ],
+        [
+          84,
+          "events.webp"
+        ],
+        [
+          92,
+          "events.webp"
+        ],
+        [
+          100,
+          "closing.webp"
+        ]
+      ],
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "shots": [
+        [
+          0,
+          "opening-portrait.webp"
+        ],
+        [
+          6,
+          "opening-portrait.webp"
+        ],
+        [
+          12,
+          "threshold-portrait.webp"
+        ],
+        [
+          17,
+          "threshold-portrait.webp"
+        ],
+        [
+          22,
+          "tours-portrait.webp"
+        ],
+        [
+          30,
+          "tours-portrait.webp"
+        ],
+        [
+          38,
+          "tours-portrait.webp"
+        ],
+        [
+          43,
+          "road-portrait.webp"
+        ],
+        [
+          48,
+          "vehicles-portrait.webp"
+        ],
+        [
+          56,
+          "vehicles-portrait.webp"
+        ],
+        [
+          64,
+          "canopy-portrait.webp"
+        ],
+        [
+          70,
+          "canopy-portrait.webp"
+        ],
+        [
+          76,
+          "events-portrait.webp"
+        ],
+        [
+          84,
+          "events-portrait.webp"
+        ],
+        [
+          92,
+          "closing-portrait.webp"
+        ],
+        [
+          100,
+          "closing-portrait.webp"
+        ]
+      ],
+      "overflow": 0
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "shots": [
+        [
+          0,
+          "opening-portrait.webp"
+        ],
+        [
+          6,
+          "opening-portrait.webp"
+        ],
+        [
+          12,
+          "opening-portrait.webp"
+        ],
+        [
+          17,
+          "threshold-portrait.webp"
+        ],
+        [
+          22,
+          "tours-portrait.webp"
+        ],
+        [
+          30,
+          "tours-portrait.webp"
+        ],
+        [
+          38,
+          "road-portrait.webp"
+        ],
+        [
+          43,
+          "road-portrait.webp"
+        ],
+        [
+          48,
+          "vehicles-portrait.webp"
+        ],
+        [
+          56,
+          "vehicles-portrait.webp"
+        ],
+        [
+          64,
+          "canopy-portrait.webp"
+        ],
+        [
+          70,
+          "canopy-portrait.webp"
+        ],
+        [
+          76,
+          "events-portrait.webp"
+        ],
+        [
+          84,
+          "events-portrait.webp"
+        ],
+        [
+          92,
+          "events-portrait.webp"
+        ],
+        [
+          100,
+          "closing-portrait.webp"
+        ]
+      ],
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "shots": [
+        [
+          0,
+          "opening-portrait.webp"
+        ],
+        [
+          17,
+          "threshold-portrait.webp"
+        ],
+        [
+          30,
+          "tours-portrait.webp"
+        ],
+        [
+          43,
+          "road-portrait.webp"
+        ],
+        [
+          56,
+          "vehicles-portrait.webp"
+        ],
+        [
+          70,
+          "canopy-portrait.webp"
+        ],
+        [
+          84,
+          "events-portrait.webp"
+        ],
+        [
+          100,
+          "closing-portrait.webp"
+        ]
+      ],
+      "overflow": 0
+    }
+  ],
+  "flows": [
+    "TOUR",
+    "VEHICLE",
+    "EVENT",
+    "loading",
+    "server validation error",
+    "idempotent retry",
+    "Escape focus and scroll restoration",
+    "fare estimator",
+    "motion toggle",
+    "pointer parallax",
+    "viewport resize",
+    "reduced motion",
+    "failed portrait image uses catalogue fallback",
+    "WebGL unavailable image fallback"
+  ],
+  "errors": [],
+  "performance": {
+    "lcp": 4264,
+    "cls": 0.0006675670398769719,
+    "longTasks": 0,
+    "meanAnimationFps": 59,
+    "p95FrameMs": 17,
+    "journeyBytes": 1440530,
+    "journeyRequests": 8,
+    "heapUsedBytes": 10730156,
+    "navigationResponseMs": 5
+  },
+  "openingPaint": [
+    {
+      "width": 1440,
+      "height": 900,
+      "ms": 132,
+      "image": null
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "ms": 124,
+      "image": null
+    }
+  ]
+}

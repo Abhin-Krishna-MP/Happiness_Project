@@ -1,0 +1,246 @@
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useTexture } from "@react-three/drei/core/Texture";
+import * as T from "three";
+import { ground, laneWidth, roadCenter } from "./flight";
+import { ease } from "./timeline";
+import type { Control } from "./satin";
+
+const { sin, cos, abs } = Math;
+function arcade() {
+  const face = new T.Shape();
+  face.moveTo(-18, 0);
+  for (const x of [3.61, 9.01, 14.41]) {
+    face.lineTo(x - 2.14, 0);
+    face.lineTo(x - 2.14, 3.12);
+    face.absarc(x, 3.12, 2.14, Math.PI, 0, true);
+    face.lineTo(x + 2.14, 0);
+  }
+  face.lineTo(18, 0);
+  face.lineTo(18, 16);
+  face.lineTo(-18, 16);
+  face.closePath();
+  const geo = new T.ExtrudeGeometry(face, {
+    depth: 1.1,
+    bevelThickness: 0.038,
+    bevelSize: 0.035,
+    bevelSegments: 3,
+    curveSegments: 32,
+  });
+  const { position: pos, uv } = geo.attributes;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + 7.2) / 15, (pos.getY(i) + 0.2) / 6.85);
+  return geo;
+}
+export function Veranda() {
+  const plaster = useTexture("/story/studio.webp");
+  plaster.colorSpace = T.SRGBColorSpace;
+  const wall = useMemo(arcade, []);
+  return (
+    <group>
+      <mesh geometry={wall} position-z={1.42}>
+        <meshBasicMaterial color="#fff1e7" map={plaster} toneMapped={false} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 8]}>
+        <planeGeometry args={[37, 14]} />
+        <meshPhysicalMaterial
+          color="#d5b990"
+          roughness={0.25}
+          metalness={0.19}
+          map={plaster}
+          envMapIntensity={0.84}
+        />
+      </mesh>
+      <Shade x={3.35} y={0.001} z={4.79} w={6.1} h={1.9} strength={0.73} />
+    </group>
+  );
+}
+export function Shade({
+  x,
+  y,
+  z,
+  w,
+  h,
+  strength,
+}: {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  strength: number;
+}) {
+  return (
+    <mesh position={[x, y, z]} rotation-x={-Math.PI / 2}>
+      <planeGeometry args={[w, h]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        uniforms={{ strength: { value: strength } }}
+        vertexShader={`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+        fragmentShader={`varying vec2 v;uniform float strength;void main(){gl_FragColor=vec4(.09,.049,.016,strength*(1.-smoothstep(.04,.5,length(v-.5))));}`}
+      />
+    </mesh>
+  );
+}
+
+function slope(x: number, d: number) {
+  const garden = ease(68, 81, d);
+  const bank = Math.max(0, abs(x - roadCenter(d)) - laneWidth - 0.29);
+  const rise = (0.32 + 0.14 * sin(d * 0.149 + x * 0.37) + 0.21 * cos(0.43 * x + 0.091 * d)) * Math.min(bank, 14);
+  const field =
+    0.23 * cos(4.46 * bank + 0.6 * sin(0.86 * d)) + 0.11 * sin(d * 4.25 + x) + 0.048 * sin(9 * d + x * 5);
+  return ground - 0.12 + ease(0, 1.05, bank) * (rise + field + 0.32) * (1 - garden);
+}
+function terrain() {
+  const g = new T.PlaneGeometry(1, 1, 148, 222);
+  const { position: pos, uv } = g.attributes;
+  const colors = [];
+  for (let i = 0; i < pos.count; i++) {
+    const d = uv.getY(i) * 125 - 4;
+    const offset = (uv.getX(i) - 0.5) * 43;
+    const x = roadCenter(d) + offset;
+    const y = slope(x, d);
+    pos.setXYZ(i, x, y, -d);
+    uv.setXY(i, x * 0.34, d * 0.34);
+    const a =
+      (0.53 + 0.22 * sin(x * 1.4 + d * 0.82) + 0.13 * cos(x * 4.5 + d * 0.41)) * (1 - 0.69 * ease(67, 82, d));
+    colors.push(a * 0.87, a * 0.81, a * 0.58);
+  }
+  g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  g.computeVertexNormals();
+  return g;
+}
+function pave() {
+  const g = new T.PlaneGeometry(1, 1, 1, 110);
+  const { position: pos, uv } = g.attributes;
+  for (let i = 0; i < pos.count; i++) {
+    const d = uv.getY(i) * 43 + 37;
+    pos.setXYZ(i, roadCenter(d) + (uv.getX(i) * 2 - 1) * laneWidth, ground - 0.046 - 0.2 * ease(75, 80, d), -d);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function Plantations({ rig }: Control) {
+  const breeze = useMemo(() => ({ value: 0 }), []);
+  useFrame((_, dt) => {
+    if (!rig.current.paused) breeze.value += Math.min(0.06, dt);
+  });
+  const [foliage, tree] = useTexture(["/journey/tea.webp", "/journey/grove.webp"]);
+  tree.colorSpace = foliage.colorSpace = T.SRGBColorSpace;
+  foliage.wrapS = foliage.wrapT = T.RepeatWrapping;
+  foliage.anisotropy = 4;
+  const g = useMemo(terrain, []);
+  const groves = useMemo(() => {
+    const data = [
+      [5.9, 7, 10],
+      [-3, 7, 11],
+      [10, 4, 9],
+      [-7, 14, 9],
+    ];
+    for (let i = 0; i < 37; i++) {
+      const d = 24 + 2.53 * i;
+      data.push([
+        roadCenter(d) + (i % 2 ? 1 : -1) * (8.4 + 3.5 * cos(i * 3.84) ** 2),
+        d,
+        (4.45 + 2.25 * sin(i * 1.43)) * (d > 75 ? 1.84 : 0.84),
+      ]);
+    }
+    for (let i = -3; i <= 3; i++) data.push([i * 5.3, 108 + 3 * sin(i), 11 + 4 * cos(i)]);
+    const geo = new T.PlaneGeometry(1, 1, 5, 6);
+    const mesh = new T.InstancedMesh(
+      geo,
+      new T.MeshBasicMaterial({ map: tree, alphaTest: 0.48, side: T.DoubleSide, fog: false, toneMapped: false }),
+      data.length,
+    );
+    mesh.renderOrder = 4;
+    mesh.material.onBeforeCompile = (shader) => {
+      shader.uniforms.breeze = breeze;
+      shader.vertexShader =
+        "uniform float breeze;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+ transformed.x+=.013*pow(uv.y,2.)*sin(breeze*.8+instanceMatrix[3].z*2.+uv.x*3.5);`,
+        );
+    };
+    const obj = new T.Object3D();
+    data.forEach(([x, d, h], i) => {
+      obj.position.set(x, slope(x, d) + h * 0.43, -d);
+      obj.rotation.y = sin(i * 12.37) * 0.52;
+      obj.scale.set(h * 0.77 * (i % 2 ? -1 : 1), h, 1);
+      obj.updateMatrix();
+      mesh.setMatrixAt(i, obj.matrix);
+      mesh.setColorAt(i, new T.Color().setScalar(0.34 + 0.41 * cos(i) ** 2));
+    });
+    return mesh;
+  }, [tree, breeze]);
+  useEffect(
+    () => () => {
+      groves.dispose();
+      groves.geometry.dispose();
+      groves.material.dispose();
+    },
+    [groves],
+  );
+  return (
+    <>
+      <mesh geometry={g} renderOrder={3}>
+        <meshLambertMaterial map={foliage} vertexColors side={T.DoubleSide} />
+      </mesh>
+      <primitive object={groves} />
+    </>
+  );
+}
+export function Landscape({ rig }: Control) {
+  const sky = useTexture("/journey/valley.webp");
+  sky.colorSpace = T.SRGBColorSpace;
+  const horizon = useRef<T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>>(null!);
+  const road = useRef<T.Mesh>(null!);
+  const asphalt = useMemo(pave, []);
+  useFrame(({ camera, size, scene }) => {
+    const p = rig.current.progress;
+    const dusk = ease(0.605, 0.94, p);
+    const photo = horizon.current;
+    photo.position.set(0, camera.position.y - 16, -138 + camera.position.z * 0.85);
+    const h = Math.max(140, (144 * size.width) / size.height / 1.97, size.width < size.height ? 216 : 0);
+    photo.scale.set(h * 2.4, h * 2, 1);
+    sky.repeat.y = 2 - (size.width < size.height ? 0.57 : 0) * ease(0.405, 0.49, p) * (1 - ease(0.695, 0.762, p));
+    sky.offset.y = 0.5 - sky.repeat.y * 0.5;
+    photo.material.color.setRGB(1 - 0.36 * dusk, 1 - 0.56 * dusk, 1 - 0.69 * dusk);
+    road.current.visible = p > 0.55;
+    if (scene.fog) scene.fog.color.setRGB(0.55 - 0.34 * dusk, 0.49 - 0.39 * dusk, 0.38 - 0.34 * dusk);
+  });
+  return (
+    <>
+      <fog attach="fog" args={["#ede1cc", 19, 129]} />
+      <mesh ref={horizon} renderOrder={9}>
+        <planeGeometry />
+        <meshBasicMaterial map={sky} fog={false} toneMapped={false} />
+      </mesh>
+      <Plantations rig={rig} />
+      <mesh ref={road} geometry={asphalt}>
+        <meshStandardMaterial
+          color="#474038"
+          roughness={0.94}
+          onBeforeCompile={(shader) => {
+            shader.vertexShader =
+              "varying vec2 pavement;\n" +
+              shader.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\npavement=uv;");
+            shader.fragmentShader =
+              "varying vec2 pavement;\n" +
+              shader.fragmentShader.replace(
+                "#include <color_fragment>",
+                `
+   #include <color_fragment>
+   diffuseColor.rgb+=vec3(.43,.31,.18)*(1.-smoothstep(.003,.007,abs(abs(pavement.x-.5)-.454)));
+   diffuseColor.rgb*=.68+.4*fract(sin(dot(floor(pavement*vec2(900.,4500.)),vec2(15.258,65.94)))*43647.);
+ `,
+              );
+          }}
+          side={T.DoubleSide}
+        />
+      </mesh>
+    </>
+  );
+}

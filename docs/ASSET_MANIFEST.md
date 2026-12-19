@@ -1,0 +1,44 @@
+# Real-time scene assets
+
+The live stage uses original project geometry and the following local assets. The visual work is representative. It should not be presented as a record of fleet availability or past events.
+
+| Runtime | Source and purpose |
+| --- | --- |
+| `/journey/valley.webp` | Generated mountain panorama on the distant horizon. |
+| `/journey/tea.webp` | Generated tileable canopy texture mapped over shaped hills and banks. |
+| `/journey/grove.webp` | Generated transparent coconut grove atlas on instanced planes. |
+| `/story/studio.webp` | Generated plaster and light texture on the arcade and floor. |
+| `/story/coach.glb`, `/story/coach.webp` | Project model and generated atlas. Rebuild with `node scripts/build-coach.mjs`. |
+| `/journey/supper.glb`, `/journey/trellis.glb` | Original Blender geometry and materials from `assets/journey/garden.blend`. Run `blender -b -t 2 -P assets/journey/build_garden.py` from the project root to regenerate. Save hand edits separately before regenerating. |
+| Scene lighting | Three.js RoomEnvironment with generated PMREM, hemisphere and directional lights, local reception lamps and point sprites. Three.js is MIT licensed. |
+
+Generated master PNGs are in `assets/journey/source`. The imagegen prompts are retained in [the texture brief](../assets/journey/texture-brief.md). WebP derivatives were encoded with Sharp at quality 88. The panorama retains its original width. The plant textures are 900 px wide.
+
+## Earlier artwork and fallbacks
+
+The original static compositions below are retained for review and for unsupported WebGL or asset-loading failures. In fallback mode, only a single service illustration is selected. The intermediate plates and concept ribbon export are outside the live rendering path.
+
+The source PNGs live in `assets/journey/source/`. The runtime derivatives are WebP files in `public/journey/`. The supplied reference was used to guide composition and lighting. Each generated plate is an editorial illustration of the service, including the vehicle and reception scene.
+
+| Plate | Source and direction | Portrait version |
+| --- | --- | --- |
+| Opening | `opening.png`. Warm ivory arcade, palm shadows, tropical garden and a sculptural champagne loop. | Independently composed `opening-portrait.png` with the loop below the text area. |
+| Threshold | `threshold.png`. Camera passes through the opening arches into the Munnar horizon, with silk close to the lens. Edited using the opening and tours plates. | Subject-centered crop. |
+| Tours | `tours.png`. Tea terraces and a winding satin path in golden dawn haze. | Subject-centered crop. |
+| Road | `road-match.png`. Existing vehicle camera and landmarks retained from the vehicle plate. Satin lies along the asphalt and the minibus approaches from the bend. | Subject-centered crop. |
+| Vehicles | `vehicles.png`. White passenger minibus on the tea estate road. | Independently recomposed `vehicles-portrait.png` shows the same unbranded reference vehicle with a complete silhouette. |
+| Canopy | `canopy.png`. Silk peels up above a tropical road and reveals garden lights. | Subject-centered crop. |
+| Events | `events.png`. Tropical reception design, with draped cloth, linen, jasmine and warm light by the water. | Subject-centered crop. |
+| Closing | `closing.png`. Dusk backwaters and a restrained closing gold wave. | Subject-centered crop. |
+
+`road.png` is the earlier generated road composition retained in source for future editorial work. The eight shipped scenes and the two independently composed portraits were produced using the built-in OpenAI image generation tool. The runtime contains no flattened reference UI. Generated scenes do not represent specific owned vehicles, venues or completed projects.
+
+| Additional asset | Provenance and rights information |
+| --- | --- |
+| `assets/journey/golden-ribbon.blend` and `golden-ribbon.glb` | Project-created geometry, materials, cameras and shape-key animation. No third-party model, HDRI or embedded texture. See `build_ribbon.py` for reproducible export. |
+| `assets/journey/ribbon-poses.json` | Control points for the initial Blender concept. The runtime uses its own parametric path. Export contains seven morph targets including opening idle deformation and one animation. |
+| `public/brand/logo-mark-256.png` | Existing Happiness Projects artwork. Preserved from the repository. |
+| Cormorant Garamond and Manrope | Existing local Fontsource packages. The installed packages contain SIL Open Font License 1.1 texts. |
+| Dashboard and service media | Existing catalogue and administration media. The site uses the source's representative-image flag and photographer attribution where supplied. The earlier story plates and fallbacks are described in `story-assets.md`. |
+
+Runtime derivatives use 1672 × 941 desktop plates and 540–690 px-wide portrait versions, compressed at WebP quality 80–82. The real-time stage requests the GLBs and texture maps together. The Blender source, GLB export and master PNGs stay outside the public path.

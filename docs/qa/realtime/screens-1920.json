@@ -1,0 +1,77 @@
+{
+  "matrix": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "shots": [
+        [
+          0,
+          "opening"
+        ],
+        [
+          6,
+          "opening"
+        ],
+        [
+          12,
+          "opening"
+        ],
+        [
+          17,
+          "opening"
+        ],
+        [
+          22,
+          "tours"
+        ],
+        [
+          30,
+          "tours"
+        ],
+        [
+          38,
+          "tours"
+        ],
+        [
+          43,
+          "tours"
+        ],
+        [
+          48,
+          "vehicles"
+        ],
+        [
+          56,
+          "vehicles"
+        ],
+        [
+          64,
+          "vehicles"
+        ],
+        [
+          70,
+          "events"
+        ],
+        [
+          76,
+          "events"
+        ],
+        [
+          84,
+          "events"
+        ],
+        [
+          92,
+          "events"
+        ],
+        [
+          100,
+          "closing"
+        ]
+      ],
+      "overflow": 0
+    }
+  ],
+  "flows": [],
+  "errors": []
+}
