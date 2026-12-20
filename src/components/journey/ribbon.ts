@@ -26,7 +26,7 @@ export function textile() {
     ptAxis.set(0, 1, 0);
     for (let i = 0; i <= rows; i++) {
       const u = i / rows;
-      const phase = 13 * u - 39 * p + 0.115 * sin(time * 0.74 + u * 7);
+      const phase = 11 * u - 19 * p + 0.115 * sin(time * 0.74 + u * 7);
       axis.subVectors(path[Math.min(i + 1, rows)], path[Math.max(i - 1, 0)]).normalize();
       // Parallel-transport the ribbon width vector along the helical rail (zero flips/pinches on loops).
       ptAxis.addScaledVector(axis, -axis.dot(ptAxis));
@@ -40,15 +40,16 @@ export function textile() {
       const openTwist =
         0.72 * sin(u * Math.PI * 2.5 - 0.35) + 0.22 * cos(u * Math.PI * 3.8 + 0.35);
       const bank =
-        mix(openTwist, 0.83 * sin(phase * 0.78 + 1.09) + 0.26 * cos(phase * 1.35), unroll) * (1 - hills) +
+        mix(openTwist, 0.48 * sin(phase * 0.72 + 0.85) + 0.14 * cos(phase * 1.2), unroll) * (1 - hills) +
         hills * (0.35 * sin(phase) + 0.09 * cos(phase * 1.82)) * (1 - asphalt) * (1 - lift) +
         lift * 0.08 * sin(phase);
       across.applyAxisAngle(axis, bank * (1 - ease(0.39, 0.46, p) + ease(0.689, 0.743, p)));
       normal.crossVectors(axis, across).normalize();
-      // Sumptuous thick sculpted satin width tapering gently into the portal
+      // Sumptuous thick sculpted satin width tapering gracefully into the portal
       const openWidth =
         0.43 + 0.14 * sin(u * Math.PI * 1.85) ** 2 + 0.06 * sin(u * Math.PI * 3.1);
-      const portalWidth = 0.44 + 0.10 * sin(u * Math.PI * 2.2);
+      const tipTaper = 1 - Math.max(0, (u - 0.90) / 0.10) ** 2 * ease(0.01, 0.08, p) * (1 - hills) * 0.88;
+      const portalWidth = (0.32 + 0.08 * sin(u * Math.PI * 2.0)) * tipTaper;
       const hem = mix(openWidth, portalWidth, unroll);
       const span = mix(mix(hem, 1.02 + 0.24 * sin(phase), hills), laneWidth, road);
       const peel = ease(0.645, 0.692, p) * (1 - ease(0.711, 0.751, p));
