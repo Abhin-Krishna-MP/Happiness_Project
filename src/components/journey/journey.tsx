@@ -207,10 +207,14 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
       const y = event.clientY / host.clientHeight - 0.5;
       ribbonFrame.current.x = x;
       ribbonFrame.current.y = y;
+      host.style.setProperty("--gj-px", x.toFixed(4));
+      host.style.setProperty("--gj-py", y.toFixed(4));
     };
     const resetPointer = () => {
       ribbonFrame.current.x = 0;
       ribbonFrame.current.y = 0;
+      host.style.setProperty("--gj-px", "0");
+      host.style.setProperty("--gj-py", "0");
     };
 
     sync.current = invalidate;
@@ -274,9 +278,9 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     { label: "Contact", active: panel?.type === "contact", onClick: (e) => open({ type: "contact" }, e.currentTarget) },
   ];
   const serviceRail = [
-    { num: "01", id: "tours" as Chapter, label: "TOURS", aria: "Tours" },
-    { num: "02", id: "vehicles" as Chapter, label: "VEHICLES", aria: "Vehicles" },
-    { num: "03", id: "events" as Chapter, label: "EVENTS", aria: "Events" },
+    { num: "01", id: "tours" as Chapter, label: "TOURS", aria: "Tours", start: 0, span: 0.43 },
+    { num: "02", id: "vehicles" as Chapter, label: "VEHICLES", aria: "Vehicles", start: 0.43, span: 0.27 },
+    { num: "03", id: "events" as Chapter, label: "EVENTS", aria: "Events", start: 0.7, span: 0.255 },
   ];
 
   function rotate(node: HTMLElement, angle: number) {
@@ -360,7 +364,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             className="gj-brand"
             type="button"
             onClick={() => go("opening")}
-            aria-label="Happiness Projects, opening"
+            aria-label="Happiness Project, opening"
           >
             <Logo variant="lockup" />
           </button>
@@ -506,13 +510,20 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             onClick={() => setAssistantOpen(!assistantOpen)}
           >
             <svg width="25" height="25" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
-              <rect x="4" y="8" width="20" height="15" rx="5" />
-              <rect x="13" y="3" width="2" height="5" />
-              <circle cx="14" cy="3" r="2" />
-              <rect x="1" y="13" width="3" height="5" rx="1.5" />
-              <rect x="24" y="13" width="3" height="5" rx="1.5" />
-              <circle cx="10" cy="15" r="2.2" fill="#fffaf0" />
-              <circle cx="18" cy="15" r="2.2" fill="#fffaf0" />
+              <defs>
+                <mask id="gj-bot-mask">
+                  <rect width="28" height="28" fill="#fff" />
+                  <circle cx="10" cy="15" r="2.2" fill="#000" />
+                  <circle cx="18" cy="15" r="2.2" fill="#000" />
+                </mask>
+              </defs>
+              <g mask="url(#gj-bot-mask)">
+                <rect x="4" y="8" width="20" height="15" rx="5" />
+                <rect x="13" y="3" width="2" height="5" />
+                <circle cx="14" cy="3" r="2" />
+                <rect x="1" y="13" width="3" height="5" rx="1.5" />
+                <rect x="24" y="13" width="3" height="5" rx="1.5" />
+              </g>
             </svg>
           </button>
         </div>
@@ -550,8 +561,8 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
               )}
             </button>
             <nav className="gj-rail" aria-label="Journey chapters">
-              {serviceRail.map((item, idx) => (
-                <div key={item.id} className={idx === 0 ? "gj-rail-seg gj-rail-seg-lead" : "gj-rail-seg"}>
+              {serviceRail.map((item) => (
+                <div key={item.id} className="gj-rail-seg">
                   <button
                     type="button"
                     aria-label={item.aria}
@@ -559,19 +570,16 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
                     onClick={() => go(item.id)}
                   >
                     <span className="gj-rail-num" aria-hidden="true">{item.num}</span>
-                    <span className="gj-rail-dot-ind" aria-hidden="true" />
                     <span className="gj-rail-label">{item.label}</span>
                   </button>
-                  {idx === 0 && (
-                    <span className="gj-rail-track" aria-hidden="true">
-                      <b
-                        style={{
-                          width: `calc((0.46 + 0.54 * clamp(0, var(--gj-progress, 0) / 0.43, 1)) * 100%)`,
-                        }}
-                      />
-                    </span>
-                  )}
-                  {idx < serviceRail.length - 1 && <span className="gj-rail-sep" aria-hidden="true" />}
+                  <span className="gj-rail-track" aria-hidden="true">
+                    <b
+                      style={{
+                        width: `calc(clamp(0, (var(--gj-progress, 0) - ${item.start}) / ${item.span}, 1) * 100%)`,
+                      }}
+                    />
+                  </span>
+                  <span className="gj-rail-sep" aria-hidden="true" />
                 </div>
               ))}
             </nav>
@@ -580,13 +588,14 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
         <div className="gj-preloader" data-done={ready || failed} aria-hidden="true">
           <div className="gj-preloader-inner">
             <div className="gj-preloader-halo" />
+            <div className="gj-preloader-orbit" />
             <div className="gj-preloader-logo">
               <Logo variant="lockup" />
             </div>
             <div className="gj-preloader-bar">
               <span />
             </div>
-            <p className="gj-preloader-tag">Curated Journeys · Kerala &amp; Beyond</p>
+            <p className="gj-preloader-tag">Happiness Project</p>
           </div>
         </div>
       </div>
