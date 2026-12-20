@@ -216,14 +216,15 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     else open({ type: scene.id === "closing" ? "contact" : scene.id }, event.currentTarget);
   };
   const topNavItems: { label: string; target: Chapter; active: boolean }[] = [
-    { label: "Tours", target: "tours", active: scene.id === "tours" },
-    { label: "Vehicles", target: "vehicles", active: scene.id === "vehicles" },
-    { label: "Events", target: "events", active: scene.id === "events" },
+    { label: "Home", target: "opening", active: scene.id === "opening" },
+    { label: "Fleet", target: "vehicles", active: scene.id === "vehicles" },
+    { label: "Services", target: "tours", active: scene.id === "tours" || scene.id === "events" },
+    { label: "Contact", target: "closing", active: scene.id === "closing" },
   ];
   const serviceRail = [
-    { num: "01", id: "tours" as Chapter, label: "TOURS" },
-    { num: "02", id: "vehicles" as Chapter, label: "VEHICLES" },
-    { num: "03", id: "events" as Chapter, label: "EVENTS" },
+    { num: "01", id: "tours" as Chapter, label: "TOURS", aria: "Tours" },
+    { num: "02", id: "vehicles" as Chapter, label: "VEHICLES", aria: "Vehicles" },
+    { num: "03", id: "events" as Chapter, label: "EVENTS", aria: "Events" },
   ];
 
   function rotate(node: HTMLElement, angle: number) {
@@ -349,8 +350,15 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             ))}
           </h1>
           {scene.id === "opening" && (
-            <svg className="gj-gold-swoosh" viewBox="0 0 240 30" fill="none" aria-hidden="true">
-              <path d="M4 22C60 8 150 6 236 8" stroke="#d09a22" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+            <svg className="gj-gold-swoosh" viewBox="0 0 260 28" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="gj-swoosh-grad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#c78312" />
+                  <stop offset="50%" stopColor="#eab035" />
+                  <stop offset="100%" stopColor="#cf8b18" />
+                </linearGradient>
+              </defs>
+              <path d="M4 22 C74 10, 168 4, 254 5 C170 9, 76 16, 4 22 Z" fill="url(#gj-swoosh-grad)" />
             </svg>
           )}
           {scene.description && (
@@ -488,22 +496,25 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             </button>
             <nav className="gj-rail" aria-label="Journey chapters">
               {serviceRail.map((item, idx) => (
-                <div key={item.id} className="gj-rail-seg">
+                <div key={item.id} className={idx === 0 ? "gj-rail-seg gj-rail-seg-lead" : "gj-rail-seg"}>
                   <button
                     type="button"
+                    aria-label={item.aria}
                     aria-current={scene.id === item.id ? "step" : undefined}
                     onClick={() => go(item.id)}
                   >
-                    <span className="gj-rail-num">{item.num}</span>
+                    <span className="gj-rail-num" aria-hidden="true">{item.num}</span>
                     <span className="gj-rail-label">{item.label}</span>
                   </button>
-                  <span className="gj-rail-track" aria-hidden="true">
-                    <b
-                      style={{
-                        width: `calc(clamp(0, (var(--gj-progress, 0) - ${idx * 0.33}) / 0.33, 1) * 100%)`,
-                      }}
-                    />
-                  </span>
+                  {idx === 0 && (
+                    <span className="gj-rail-track" aria-hidden="true">
+                      <b
+                        style={{
+                          width: `calc((0.46 + 0.54 * clamp(0, var(--gj-progress, 0) / 0.43, 1)) * 100%)`,
+                        }}
+                      />
+                    </span>
+                  )}
                   {idx < serviceRail.length - 1 && <span className="gj-rail-sep" aria-hidden="true" />}
                 </div>
               ))}

@@ -16,8 +16,8 @@ const lerp = MathUtils.lerp;
 // World units are metres. The camera tracks down -Z from the veranda to the reception.
 // t, x, y, z, horizontal and vertical gaze offsets per metre, vertical FOV
 const flight = [
-  [0, 0.28, 2.7, 15.0, 0, 0.018, 44],
-  [0.105, 0.78, 2.45, 10.6, 0.08, -0.025, 45],
+  [0, 0.42, 2.88, 13.6, 0, 0.014, 44],
+  [0.105, 0.85, 2.48, 10.4, 0.075, -0.025, 45],
   [0.17, 3.61, 2.62, 2.45, 0.01, -0.08, 51],
   [0.225, 3.45, 3, -4, -0.16, -0.21, 51],
   [0.3, 1.5, 4.45, -12, -0.175, -0.167, 49],
@@ -66,20 +66,20 @@ export function cameraPose(p: number, aspect: number) {
 //   [15..22] glides dead-center straight through the clear arch opening into Munnar's hills
 const railCurve = new CatmullRomCurve3(
   [
-    [1.68, 2.52, 2.14], // -1: hidden cleanly behind the left carved pilaster (no visible cut end at p = 0)
-    [1.22, 2.40, 2.14], // 0: emerges from behind the left pillar edge against the sunlit cream wall
-    [0.42, 2.02, 2.86], // 1: sweeping outward left
-    [0.08, 1.38, 3.68], // 2: wide left outer bend
-    [0.74, 0.96, 4.04], // 3: lower-left sweep
-    [1.82, 0.98, 4.10], // 4: IN FRONT of left carved pilaster
-    [3.02, 0.72, 4.12], // 5: sleek low U-dip across arch opening
-    [4.28, 0.88, 4.10], // 6: gently rising right
-    [5.48, 1.85, 3.96], // 7: IN FRONT of right carved pilaster
-    [6.66, 3.10, 3.60], // 8: wide right sweep
-    [7.02, 4.15, 2.86], // 9: outer right turn
-    [6.18, 4.92, 2.14], // 10: tucked cleanly behind upper-right arch shoulder (END of p = 0 wrap)
-    [5.52, 5.78, 2.08], // 11: rotates smoothly up around outer arch shoulder
-    [4.68, 6.50, 2.66], // 12: clears top-right crown smoothly
+    [1.80, 2.22, 2.02], // -1: hidden cleanly behind the left carved pilaster (no visible cut end at p = 0)
+    [1.30, 2.15, 2.15], // 0: emerges from behind the left pillar edge against the sunlit cream wall
+    [0.42, 1.82, 2.92], // 1: sweeping outward left
+    [0.06, 1.18, 3.68], // 2: wide left outer bend
+    [0.78, 0.72, 4.08], // 3: lower-left sweep
+    [1.80, 0.62, 4.18], // 4: IN FRONT of left carved pilaster
+    [3.18, 0.42, 4.22], // 5: sleek low U-dip across arch opening
+    [4.52, 0.85, 4.16], // 6: sweeping diagonally up & right
+    [5.68, 1.98, 3.98], // 7: IN FRONT of right carved pilaster
+    [6.82, 3.22, 3.50], // 8: wide right sweep
+    [6.68, 4.38, 2.68], // 9: upper-right inward curl
+    [5.25, 5.18, 2.04], // 10: tucked cleanly BEHIND upper-right arch ring (END of p = 0 wrap)
+    [5.48, 5.88, 2.02], // 11: rotates smoothly up around outer arch shoulder
+    [4.68, 6.54, 2.66], // 12: clears top-right crown smoothly
     [3.64, 6.40, 3.74], // 13: sweeps cleanly forward above keystone
     [2.98, 4.92, 4.55], // 14: graceful downward curve in front of opening
     [3.32, 3.18, 4.05], // 15: aligns straight into dead-center of portal
@@ -93,7 +93,7 @@ const railCurve = new CatmullRomCurve3(
   ].map((v) => new Vector3(...v)),
 );
 // Exact normalized arc-length fraction where control point 10 sits behind the upper-right arch shoulder
-const RAIL_OPEN_END = 0.232;
+const RAIL_OPEN_END = 0.236;
 const RAIL_EXIT_TAIL = 0.56; // keeps trailing end flowing into the arch opening at p = 0.19
 export const rows = 168,
   cols = 28;

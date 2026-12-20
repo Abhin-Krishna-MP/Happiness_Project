@@ -15,19 +15,19 @@ const ARCH_RADIUS = 1.65;
 const ARCH_SPRING_Y = 3.89;
 
 const ARCH_PBR_SETS: Record<string, { prefix: string; normal: number; repeat?: boolean }> = {
-  SandstoneBase: { prefix: "sandstone_base", normal: 0.65, repeat: true },
-  PilasterScroll: { prefix: "pilaster_scroll", normal: 1.45 },
-  RosettePanel: { prefix: "rosette_panel", normal: 1.55 },
-  ArchivoltScroll: { prefix: "archivolt_scroll", normal: 1.5 },
-  CapitalFrieze: { prefix: "capital_frieze", normal: 1.45 },
-  KeystoneCrest: { prefix: "keystone_crest", normal: 2.0 },
+  SandstoneBase: { prefix: "sandstone_base", normal: 0.42, repeat: true },
+  PilasterScroll: { prefix: "pilaster_scroll", normal: 0.95 },
+  RosettePanel: { prefix: "rosette_panel", normal: 1.0 },
+  ArchivoltScroll: { prefix: "archivolt_scroll", normal: 0.95 },
+  CapitalFrieze: { prefix: "capital_frieze", normal: 0.95 },
+  KeystoneCrest: { prefix: "keystone_crest", normal: 1.2 },
 };
 
 const ARCH_FOLIAGE_TINTS: Record<string, { file: string; color: string; roughness: number }> = {
-  VineLeafDark: { file: "vine_leaf", color: "#c2e0ad", roughness: 0.38 },
-  VineLeafMid: { file: "vine_leaf", color: "#f2ffe0", roughness: 0.35 },
-  VineLeafBright: { file: "vine_leaf", color: "#ffffdb", roughness: 0.34 },
-  PalmFrond: { file: "palm_frond", color: "#f0ffe0", roughness: 0.45 },
+  VineLeafDark: { file: "vine_leaf", color: "#96bf5c", roughness: 0.42 },
+  VineLeafMid: { file: "vine_leaf", color: "#c2df7e", roughness: 0.38 },
+  VineLeafBright: { file: "vine_leaf", color: "#d8ea94", roughness: 0.36 },
+  PalmFrond: { file: "palm_frond", color: "#b6da74", roughness: 0.45 },
 };
 
 const ARCH_TEX_URLS = [
@@ -42,15 +42,19 @@ const ARCH_TEX_URLS = [
 
 function arcade() {
   const face = new T.Shape();
-  face.moveTo(-24, -0.2);
-  face.lineTo(ARCH_X - ARCH_RADIUS, -0.2);
-  face.lineTo(ARCH_X - ARCH_RADIUS, ARCH_SPRING_Y);
-  face.absarc(ARCH_X, ARCH_SPRING_Y, ARCH_RADIUS, Math.PI, 0, true);
-  face.lineTo(ARCH_X + ARCH_RADIUS, -0.2);
-  face.lineTo(24, -0.2);
-  face.lineTo(24, 18);
-  face.lineTo(-24, 18);
+  face.moveTo(-28, -2.5);
+  face.lineTo(28, -2.5);
+  face.lineTo(28, 32);
+  face.lineTo(-28, 32);
   face.closePath();
+
+  const portalHole = new T.Path();
+  portalHole.moveTo(ARCH_X - ARCH_RADIUS, -0.02);
+  portalHole.lineTo(ARCH_X - ARCH_RADIUS, ARCH_SPRING_Y);
+  portalHole.absarc(ARCH_X, ARCH_SPRING_Y, ARCH_RADIUS, Math.PI, 0, true);
+  portalHole.lineTo(ARCH_X + ARCH_RADIUS, -0.02);
+  portalHole.closePath();
+  face.holes.push(portalHole);
   const geo = new T.ExtrudeGeometry(face, {
     depth: 0.40,
     bevelThickness: 0.015,
@@ -59,14 +63,23 @@ function arcade() {
     curveSegments: 48,
   });
   const { position: pos, uv } = geo.attributes;
-  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + 12.5) / 26, (pos.getY(i) + 1.5) / 15);
+  for (let i = 0; i < pos.count; i++)
+    uv.setXY(
+      i,
+      T.MathUtils.clamp((pos.getX(i) + 12.5) / 26, 0.002, 0.998),
+      T.MathUtils.clamp((pos.getY(i) + 1.5) / 15, 0.002, 0.998),
+    );
   return geo;
 }
-export function Veranda() {
-  const plaster = useTexture("/story/studio.webp");
+export function Veranda({ rig }: Control) {
+  const [plaster, backwaters] = useTexture(["/story/studio.webp", "/journey/arch-backwaters.webp"]);
   plaster.colorSpace = T.SRGBColorSpace;
   plaster.wrapS = plaster.wrapT = T.ClampToEdgeWrapping;
   plaster.needsUpdate = true;
+  backwaters.colorSpace = T.SRGBColorSpace;
+  backwaters.wrapS = backwaters.wrapT = T.ClampToEdgeWrapping;
+  backwaters.needsUpdate = true;
+  const portal = useRef<T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>>(null!);
   const archTexList = useTexture(ARCH_TEX_URLS);
   const archGltf = useLoader(GLTFLoader, "/journey/opening-arch.glb");
   const archModel = useMemo(() => {
@@ -105,12 +118,13 @@ export function Veranda() {
         const m = new T.MeshStandardMaterial({
           name: matName,
           map,
+          color: "#fff5e8",
           normalMap,
           normalScale: new T.Vector2(stoneCfg.normal, stoneCfg.normal),
           roughnessMap,
           roughness: 1,
           metalness: 0,
-          envMapIntensity: 0.42,
+          envMapIntensity: 0.25,
         });
         obj.material = m;
         created.push(m);
@@ -145,25 +159,37 @@ export function Veranda() {
     [archModel],
   );
   const wall = useMemo(arcade, []);
+  useFrame(() => {
+    const p = rig.current.progress;
+    const mesh = portal.current;
+    if (!mesh) return;
+    const vis = 1 - ease(0.08, 0.185, p);
+    mesh.visible = vis > 0.005;
+    mesh.material.opacity = vis;
+    mesh.material.depthWrite = vis > 0.99;
+  });
   return (
     <group>
+      <mesh ref={portal} position={[ARCH_X, 2.90, 1.38]} renderOrder={1}>
+        <planeGeometry args={[4.1, 5.76]} />
+        <meshBasicMaterial map={backwaters} transparent fog={false} toneMapped={false} />
+      </mesh>
       <mesh geometry={wall} position-z={1.44}>
         <meshBasicMaterial color="#fff4ea" map={plaster} toneMapped={false} />
       </mesh>
       <primitive object={archModel} position={[ARCH_X, ARCH_BASE_Y, ARCH_FRONT_Z]} />
-      <pointLight color="#fff4e0" position={[ARCH_X - 2.6, 3.6, 6.2]} intensity={3.6} distance={15} decay={1.5} />
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 8]}>
-        <planeGeometry args={[48, 16]} />
-        <meshPhysicalMaterial
-          color="#d9c29e"
-          roughness={0.28}
-          metalness={0.14}
-          map={plaster}
-          envMapIntensity={0.78}
+      <pointLight color="#fff4e0" position={[ARCH_X - 1.2, 4.4, 5.8]} intensity={1.35} distance={15} decay={1.5} />
+      <mesh rotation-x={-Math.PI / 2} position={[ARCH_X, -0.02, 5.44]}>
+        <planeGeometry args={[8.5, 8]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          vertexShader={`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+          fragmentShader={`varying vec2 v;void main(){float fx=smoothstep(0.0,0.22,v.x)*(1.0-smoothstep(0.78,1.0,v.x));float fz=1.0-smoothstep(0.35,0.95,v.y);gl_FragColor=vec4(0.95,0.89,0.79,fx*fz*0.55);}`}
         />
       </mesh>
-      <Shade x={ARCH_X} y={0.001} z={3.05} w={6.4} h={1.8} strength={0.55} />
-      <Shade x={3.61} y={0.001} z={4.05} w={5.2} h={1.3} strength={0.34} />
+      <Shade x={ARCH_X} y={0.001} z={2.95} w={6.2} h={1.6} strength={0.32} />
+      <Shade x={ARCH_X - 0.1} y={0.001} z={3.85} w={5.2} h={1.1} strength={0.14} />
     </group>
   );
 }

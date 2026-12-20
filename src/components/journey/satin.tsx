@@ -17,10 +17,15 @@ export function Satin({ rig }: Control) {
     const { unroll, asphalt: road, lift } = silkState(p);
     paving.value = road;
     feed.value = p * 3 - clock.current * 0.012;
-    mat.metalness = mix(mix(0.72, 0.58, unroll), 0.035, road);
-    mat.roughness = mix(mix(0.25, 0.34, unroll), 0.89, road);
-    mat.color.setRGB(mix(0.92, 0.78, unroll) - 0.18 * lift, mix(0.46, 0.34, unroll) - 0.119 * lift, mix(0.085, 0.064, unroll));
-    mat.sheen = 0.28 * (1 - road);
+    mat.metalness = mix(mix(0.84, 0.62, unroll), 0.035, road);
+    mat.roughness = mix(mix(0.24, 0.32, unroll), 0.89, road);
+    mat.color.setRGB(
+      mix(0.68, 0.78, unroll) - 0.18 * lift,
+      mix(0.30, 0.34, unroll) - 0.119 * lift,
+      mix(0.012, 0.06, unroll),
+    );
+    mat.sheen = mix(0.05, 0.28, unroll) * (1 - road);
+    mat.envMapIntensity = mix(mix(0.95, 1.3, unroll), 0.8, road);
     mat.anisotropy = 0.65 * (1 - road) + 0.001;
   });
   return <mesh name="Continuous gold satin" geometry={geometry} material={mat} frustumCulled={false} />;
