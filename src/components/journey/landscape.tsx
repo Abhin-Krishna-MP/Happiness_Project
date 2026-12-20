@@ -71,15 +71,11 @@ function arcade() {
     );
   return geo;
 }
-export function Veranda({ rig }: Control) {
-  const [plaster, backwaters] = useTexture(["/story/studio.webp", "/journey/arch-backwaters.webp"]);
+export function Veranda({ rig: _rig }: Control) {
+  const plaster = useTexture("/story/studio.webp");
   plaster.colorSpace = T.SRGBColorSpace;
   plaster.wrapS = plaster.wrapT = T.ClampToEdgeWrapping;
   plaster.needsUpdate = true;
-  backwaters.colorSpace = T.SRGBColorSpace;
-  backwaters.wrapS = backwaters.wrapT = T.ClampToEdgeWrapping;
-  backwaters.needsUpdate = true;
-  const portal = useRef<T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>>(null!);
   const archTexList = useTexture(ARCH_TEX_URLS);
   const archGltf = useLoader(GLTFLoader, "/journey/opening-arch.glb");
   const archModel = useMemo(() => {
@@ -159,21 +155,8 @@ export function Veranda({ rig }: Control) {
     [archModel],
   );
   const wall = useMemo(arcade, []);
-  useFrame(() => {
-    const p = rig.current.progress;
-    const mesh = portal.current;
-    if (!mesh) return;
-    const vis = 1 - ease(0.08, 0.185, p);
-    mesh.visible = vis > 0.005;
-    mesh.material.opacity = vis;
-    mesh.material.depthWrite = vis > 0.99;
-  });
   return (
     <group>
-      <mesh ref={portal} position={[ARCH_X, 2.90, 1.38]} renderOrder={1}>
-        <planeGeometry args={[4.1, 5.76]} />
-        <meshBasicMaterial map={backwaters} transparent fog={false} toneMapped={false} />
-      </mesh>
       <mesh geometry={wall} position-z={1.44}>
         <meshBasicMaterial color="#fff4ea" map={plaster} toneMapped={false} />
       </mesh>

@@ -52,6 +52,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
   const active = useRef(0);
   const [chapter, setChapter] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -64,6 +65,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     (id: Chapter, behavior?: ScrollBehavior) => {
       const node = track.current;
       if (!node || locked.current) return;
+      setAutoPlay(false);
       const stop = chapters.find((item) => item.id === id)?.stop ?? 0;
       const top = window.scrollY + node.getBoundingClientRect().top;
       window.scrollTo({
@@ -76,6 +78,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
   );
 
   const open = useCallback((request: PanelRequest, trigger?: HTMLElement) => {
+    setAutoPlay(false);
     window.scrollTo({ top: window.scrollY, behavior: "instant" });
     opener.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     locked.current = true;
@@ -98,6 +101,46 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
   useEffect(() => {
     if (panel?.type === "estimator" && (enquiryOpen || whatsappModal.open)) close();
   }, [close, enquiryOpen, panel, whatsappModal.open]);
+
+  useEffect(() => {
+    if (!autoPlay || paused || reduced || panel) return;
+    const node = track.current;
+    const host = stage.current;
+    if (!node || !host) return;
+    const maxScroll = Math.max(1, node.offsetHeight - host.offsetHeight);
+    if (window.scrollY >= maxScroll - 2) window.scrollTo({ top: 0, behavior: "instant" });
+
+    let raf = 0;
+    let last = performance.now();
+    const speed = maxScroll / 26000; // ~26s full cinematic journey
+
+    const step = (now: number) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const next = window.scrollY + dt * speed;
+      if (next >= maxScroll) {
+        window.scrollTo({ top: maxScroll, behavior: "instant" });
+        setAutoPlay(false);
+        return;
+      }
+      window.scrollTo({ top: next, behavior: "instant" });
+      raf = requestAnimationFrame(step);
+    };
+    const cancel = () => setAutoPlay(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) cancel();
+    };
+    window.addEventListener("wheel", cancel, { passive: true });
+    window.addEventListener("touchstart", cancel, { passive: true });
+    window.addEventListener("keydown", onKey);
+    raf = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("wheel", cancel);
+      window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [autoPlay, paused, reduced, panel]);
 
   useEffect(() => {
     const host = stage.current;
@@ -123,15 +166,17 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
       }
       const still = minimal();
       const light = 1 - ease(0.145, 0.215, p);
+      const decor = 1 - ease(0.005, 0.065, p);
       host.style.setProperty("--gj-light", still ? (idx === 0 ? "1" : "0") : String(light));
+      host.style.setProperty("--gj-decor", still ? (idx === 0 ? "1" : "0") : String(decor));
       host.dataset.light = String(still ? idx === 0 : p < 0.173);
       host.style.setProperty("--gj-progress", String(p));
       const start = [0, 0.165, 0.427, 0.695, 0.95][idx];
       const end = [0.17, 0.43, 0.7, 0.955, 1][idx];
       const reveal = idx === 0 ? 1 : ease(start, start + (idx === 4 ? 0.035 : 0.06), p);
-      const conceal = idx === 4 ? 1 : 1 - ease(end - 0.044, end, p);
+      const conceal = idx === 0 ? 1 - ease(0.015, 0.135, p) : idx === 4 ? 1 : 1 - ease(end - 0.055, end, p);
       host.style.setProperty("--gj-copy", still ? "1" : String(reveal * conceal));
-      host.style.setProperty("--gj-lift", still ? "0px" : `${(1 - reveal) * 22 - (1 - conceal) * 13}px`);
+      host.style.setProperty("--gj-lift", still ? "0px" : `${(1 - reveal) * 22 - (1 - conceal) * 18}px`);
       host.style.setProperty("--gj-clip", still ? "0%" : `${(1 - reveal) * 27 + (1 - conceal) * 29}%`);
 
       ribbonFrame.current.progress = still ? chapters[idx].stop : p;
@@ -241,6 +286,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
         ref={stage}
         data-light="true"
         data-paused={paused || reduced}
+        data-entered={ready || failed}
         data-chapter={scene.id}
         data-renderer={failed ? "fallback" : ready ? "webgl" : "loading"}
       >
@@ -474,23 +520,29 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
               className="gj-motion"
               type="button"
               aria-label={
-                reduced ? "Reduced motion enabled by system preference" : paused ? "Resume motion" : "Pause motion"
+                reduced
+                  ? "Reduced motion enabled by system preference"
+                  : autoPlay
+                    ? "Pause auto-scroll"
+                    : "Play journey"
               }
-              title={reduced ? "Reduced motion enabled" : paused ? "Resume motion" : "Pause motion"}
-              aria-pressed={paused || reduced}
+              title={reduced ? "Reduced motion enabled" : autoPlay ? "Pause auto-scroll" : "Play journey"}
+              aria-pressed={autoPlay}
               aria-disabled={reduced || undefined}
               onClick={() => {
-                if (!reduced) setPaused((value) => !value);
+                if (reduced) return;
+                setPaused(false);
+                setAutoPlay((value) => !value);
               }}
             >
-              {paused || reduced ? (
-                <svg width="18" height="20" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true">
-                  <path d="M5 2l12 9-12 9z" />
-                </svg>
-              ) : (
+              {autoPlay && !reduced ? (
                 <svg width="18" height="20" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true">
                   <rect x="3" y="2" width="5" height="18" rx="1" />
                   <rect x="12" y="2" width="5" height="18" rx="1" />
+                </svg>
+              ) : (
+                <svg width="18" height="20" viewBox="0 0 20 22" fill="currentColor" aria-hidden="true">
+                  <path d="M5 2l12 9-12 9z" />
                 </svg>
               )}
             </button>

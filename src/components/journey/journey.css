@@ -127,7 +127,7 @@
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  opacity: var(--gj-light, 1);
+  opacity: var(--gj-decor, 1);
   overflow: hidden;
 }
 .gj-leaf-tl,
@@ -287,6 +287,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  opacity: var(--gj-copy, 1);
+  transform: translateY(calc(-50% + var(--gj-lift, 0px))) scale(calc(0.965 + 0.035 * var(--gj-copy, 1)));
+  filter: blur(calc((1 - var(--gj-copy, 1)) * 5px));
+  will-change: opacity, transform, filter;
 }
 .gj-copy-opening h1 {
   margin: 0;
@@ -350,6 +354,7 @@
 /* Signature "Book Now" dual-tone pill with golden circular arrow badge from HTML reference */
 .gj-book-btn {
   position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
@@ -364,6 +369,15 @@
   font: 400 1.45rem/1 var(--gj-serif);
   cursor: pointer;
   transition: transform .18s, filter .2s;
+}
+.gj-book-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 240, 190, 0.28) 50%, transparent 75%);
+  transform: translateX(-120%);
+  animation: gj-btn-sheen 5.5s ease-in-out 1.6s infinite;
+  pointer-events: none;
 }
 .gj-book-btn:hover {
   transform: translateY(-1px);
@@ -725,7 +739,7 @@
     top: clamp(9.6rem, 18.2svh, 11.6rem);
     left: var(--gj-gutter);
     width: calc(100% - 2 * var(--gj-gutter));
-    transform: none;
+    transform: translateY(var(--gj-lift, 0px)) scale(calc(0.965 + 0.035 * var(--gj-copy, 1)));
     text-align: center;
     align-items: center;
   }
@@ -808,6 +822,46 @@
   from { opacity: .04; transform: translate(-1%, 0); }
   to { opacity: .23; transform: translate(2%, -1%); }
 }
+@keyframes gj-btn-sheen {
+  0%, 72% { transform: translateX(-120%); }
+  100% { transform: translateX(130%); }
+}
+
+/* Staggered editorial entrance animations for opening hero once preloader clears */
+.gj-stage[data-entered="true"] .gj-copy-opening .gj-line-0 {
+  animation: gj-hero-rise .75s cubic-bezier(.22, 1, .36, 1) .06s both;
+}
+.gj-stage[data-entered="true"] .gj-copy-opening .gj-line-1 {
+  animation: gj-hero-rise .85s cubic-bezier(.22, 1, .36, 1) .18s both;
+}
+.gj-stage[data-entered="true"] .gj-copy-opening .gj-line-2 {
+  animation: gj-hero-script .85s cubic-bezier(.22, 1, .36, 1) .32s both;
+}
+.gj-stage[data-entered="true"] .gj-gold-swoosh {
+  animation: gj-swoosh-draw .75s cubic-bezier(.22, 1, .36, 1) .48s both;
+}
+.gj-stage[data-entered="true"] .gj-copy-opening .gj-description {
+  animation: gj-hero-fade .7s cubic-bezier(.22, 1, .36, 1) .54s both;
+}
+.gj-stage[data-entered="true"] .gj-copy-opening .gj-actions {
+  animation: gj-hero-rise .7s cubic-bezier(.22, 1, .36, 1) .64s both;
+}
+@keyframes gj-hero-rise {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes gj-hero-fade {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: var(--gj-copy, 1); transform: translateY(var(--gj-lift, 0px)); }
+}
+@keyframes gj-hero-script {
+  from { opacity: 0; transform: translateY(18px) rotate(-6.5deg) scale(.96); }
+  to { opacity: 1; transform: translateY(0) rotate(-3.5deg) scale(1); }
+}
+@keyframes gj-swoosh-draw {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: var(--gj-copy, 1); clip-path: inset(0 0 0 0); }
+}
 
 /* Premium branded splash preloader shown during refresh / WebGL warmup */
 .gj-preloader {
@@ -817,47 +871,71 @@
   display: grid;
   place-items: center;
   background:
-    radial-gradient(circle at 50% 44%, #fffaf0 0%, #f7ebd4 58%, #efe0c2 100%);
+    radial-gradient(circle at 50% 42%, #fffcf5 0%, #f9efe0 46%, #f0e1c6 82%, #e6d2b0 100%);
   opacity: 1;
   visibility: visible;
-  transition: opacity .45s cubic-bezier(.22, 1, .36, 1), visibility .45s step-end, transform .45s cubic-bezier(.22, 1, .36, 1);
+  transition: opacity .65s cubic-bezier(.22, 1, .36, 1), visibility .65s step-end, transform .65s cubic-bezier(.22, 1, .36, 1);
+}
+.gj-preloader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(235, 186, 72, 0.14) 0%, transparent 55%);
+  animation: gj-preloader-pulse 3.2s ease-in-out infinite alternate;
+  pointer-events: none;
 }
 .gj-preloader[data-done="true"] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: scale(1.02);
+  transform: scale(1.03);
 }
 .gj-preloader-inner {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.05rem;
-  padding: 2.4rem 2.6rem;
-  animation: gj-preloader-in .45s cubic-bezier(.22, 1, .36, 1) both;
+  gap: 1.15rem;
+  padding: 2.8rem 3rem;
+  animation: gj-preloader-in .55s cubic-bezier(.22, 1, .36, 1) both;
 }
 .gj-preloader-halo {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: clamp(290px, 32vw, 360px);
-  height: clamp(290px, 32vw, 360px);
+  width: clamp(300px, 34vw, 380px);
+  height: clamp(300px, 34vw, 380px);
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  border: 1px solid rgba(217, 165, 43, 0.22);
-  box-shadow: 0 0 60px rgba(217, 165, 43, 0.16);
+  background: radial-gradient(circle, rgba(255, 252, 244, 0.78) 0%, rgba(255, 249, 232, 0.25) 68%, transparent 100%);
+  border: 1px solid rgba(217, 165, 43, 0.3);
+  box-shadow:
+    0 12px 48px rgba(160, 114, 28, 0.14),
+    0 0 70px rgba(217, 165, 43, 0.18),
+    inset 0 0 42px rgba(255, 250, 235, 0.85);
   pointer-events: none;
+}
+.gj-preloader-halo::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 153, 42, 0.16);
+  animation: gj-preloader-spin 22s linear infinite reverse;
 }
 .gj-preloader-halo::after {
   content: "";
   position: absolute;
   inset: -1.5px;
   border-radius: 50%;
-  border: 1.5px solid transparent;
+  border: 2px solid transparent;
   border-top-color: #d9a52b;
-  border-right-color: rgba(217, 165, 43, 0.45);
-  animation: gj-preloader-spin 2.4s linear infinite;
+  border-right-color: rgba(235, 186, 72, 0.55);
+  animation: gj-preloader-spin 2s cubic-bezier(.55, .15, .45, .85) infinite;
+}
+@keyframes gj-preloader-pulse {
+  from { opacity: .55; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1.06); }
 }
 .gj-preloader-logo {
   position: relative;
