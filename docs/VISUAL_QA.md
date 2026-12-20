@@ -61,6 +61,22 @@ The RTX 2050 and mobile hardware remain unverified. The environment provided Swi
 - Updated the opening UI (`src/components/journey/journey.tsx`, `src/components/journey/journey.css`): `Home | Fleet | Services | Contact` pill navbar (`Home` active on opening), tapered golden brush swoosh beneath `the Journey`, seamless `heritage-skyline` ground blend, and `01 TOURS` progress bar with gold dot + centered `02 VEHICLES` and `03 EVENTS`.
 - Verified live WebGL renders via headless Chrome CDP against `http://127.0.0.1:3000/` at `1440×900` (`0%`, `30%`, `56%`, `84%`, `100%`), `1920×1080` (`0%`), and `390×844` (`0%`) with `0` console/page errors, plus `npm run typecheck` and `npm test` (`63` passed, `38` DB-dependent skipped).
 
+## Luxury touring coach 3D reconstruction & swap (2026-12-20)
+
+- Built `assets/journey/Happiness_Touring_Bus_Master.blend` (`12.00 m × 2.55 m × 3.55 m`, 14 exact Blender collections `01_CHASSIS`..`14_REFERENCES`) via `assets/journey/build_coach_textures.py` and `assets/journey/build_coach_master.py` in Blender 5.3.1, informed by the 9 supplied reference sheets archived in `assets/journey/references/` (documented that `/mnt/data/IMG-20261219-WA0068.jpg` was absent and the rear fascia is inferred coherently).
+- Includes real 3D headlight assemblies (dark cavity, twin chrome projector barrels, glowing white LED DRL halos, convex optic lenses, contoured amber corner lens, transparent outer cover lens), 9 individual multi-row conformal panoramic glass panes per side (eliminating mid-belly poke-through), swan-neck side mirrors, dual rear tyres, brake rotors, Alcoa-style rims with 10 real 3D chrome lug nuts, HVAC roof pod, rear engine louver grilles, symmetric L-shaped LED taillights, and interior dashboard/steering wheel/11 rows of 2+2 seats.
+- Exported `assets/journey/Happiness_Touring_Bus.glb`, `assets/journey/Happiness_Touring_Bus.fbx`, slim mesh-only `public/journey/luxury-coach.glb` (`1.07 MB`) + 13 same-origin WebP PBR maps (`public/journey/coach/*.webp`, `242 KB`), 6 `1920×1080` AgX studio renders (`assets/journey/renders/01..06_*.png`), and `assets/journey/README.md`.
+- Replaced the legacy van inside `src/components/journey/subjects.tsx` (`Coach`) with `/journey/luxury-coach.glb`, grounded flush on the road plane (`ground - 0.046`), with deterministic scroll-driven wheel rotation and strict `connect-src 'self'` CSP preserved (zero `blob:` fetches).
+- Verified `1440×900` (`49%`, `56%`, `62%`) and `390×844` (`56%`) live WebGL renders against `http://127.0.0.1:3100/` with `0` console/page errors, plus `npm run typecheck` and `npm test` (`63` passed, `38` DB-dependent skipped).
+- Refined live coach presentation in `src/components/journey/subjects.tsx`: bumped scale to `0.80 - compact * 0.10`, brightened clearcoat body paint (`#ffffff`, `clearcoat: 0.85`, subtle white fill sheen), mapped sky-reflection laminated blue-teal gradients onto all curved `CoachTintedGlass` panes, removed the bleeding interior point light, and added a deterministic/pause-aware double-flash LED headlight animation with pulsing radial flares, a forward `SpotLight` road wash, and feathered volumetric cones (`alphaMap`). Verified `1440×900` (`49%`, `56%`) with `0` console/page errors plus `npm run typecheck` and `npm test` (`63` passed, `38` DB-dependent skipped).
+
+## User-supplied Zedone.glb integration (2026-12-20)
+
+- Prepared `/home/abhin-krishna-m-p/Downloads/Zedone.glb` in Blender 5.3.1 via `assets/journey/prepare_zedone.py` (`assets/journey/zedone_prepared.blend` → `public/journey/zedone.glb`, `14.11 MB` lossless geometry with zero embedded textures so `connect-src 'self'` CSP remains strict). Removed stray orphan mesh `prakash-Wheel.Bk.R.004`, rotated front nose (`-Y`) to `-X`, centered on road axis, and grounded tyre bottoms strictly at `y = 0`.
+- Integrated `/journey/zedone.glb` in `src/components/journey/subjects.tsx` (`Coach`) at commanding road scale (`0.76 - compact * 0.10`), grounded flush at `ground - 0.046`, with radiant pure-white clearcoat paint (`zedone color`, `roof.001`), sky-reflective laminated blue-teal glass (`fake glass`, `door window`), chrome wheel caps, glowing red taillights, pause-aware double-flash LED headlights/roof strobes, pulsing radial flares, and a forward `SpotLight` road wash (removed geometric beam cones for clean photorealism).
+- Verified `npm run typecheck`, `npm test` (`63` passed, `38` DB-dependent skipped), and live Playwright WebGL captures against `http://127.0.0.1:3100/` at `1440×900` (`49%`, `56%`, `62%`) and `390×844` (`56%`) with `0` console/page errors.
+- Measured exact projector bulb vertex centers inside `Sphere.001` (`zedone_prepared.blend`), mirrored the single-sided `Sphere.001` headlight cluster onto the driver-side bumper pocket in `src/components/journey/subjects.tsx`, and locked 6 tight pulsing radial flares (`±Z` symmetric) dead-center on all 3 projector lenses per side. Re-verified `1440×900` (`49%`, `56%`, `62%`) and `390×844` (`56%`) with `0` console/page errors, plus `npm run typecheck` and `npm test` (`63` passed, `38` DB-dependent skipped).
+
 ## Reproduce locally
 
 Use Node.js with Playwright available. Set `HP_PLAYWRIGHT` to its module path when it is installed outside the project and `HP_CHROME` to a compatible browser executable when needed. The script permits only a loopback server.
@@ -70,8 +86,3 @@ npm run typecheck
 npm test
 npm run build
 npm run start -- --hostname 127.0.0.1 --port 3183
-```
-
-In a second terminal run `HP_URL=http://127.0.0.1:3183 node scripts/verify-journey.cjs`. Set `HP_SKIP_MATRIX=1` for interactions only or `HP_ONLY_MATRIX=1` for screenshots only. A comma-separated `HP_WIDTHS` selects specific widths. The tests use local data. Database-dependent tests require a separate test database.
-
-[Interaction results](qa/realtime/results.json) · [Asset manifest](ASSET_MANIFEST.md) · [Timeline](ANIMATION_TIMELINE.md)
