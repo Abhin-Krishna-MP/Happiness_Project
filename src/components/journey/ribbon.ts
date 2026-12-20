@@ -38,16 +38,16 @@ export function textile() {
       across.lerp(ptAxis, 1 - hills).normalize();
       across.addScaledVector(axis, -axis.dot(across)).normalize();
       const openTwist =
-        0.48 * sin(u * Math.PI * 2.2 - 0.65) + 0.16 * cos(u * Math.PI * 3.6 + 0.25);
+        0.72 * sin(u * Math.PI * 2.5 - 0.35) + 0.22 * cos(u * Math.PI * 3.8 + 0.35);
       const bank =
         mix(openTwist, 0.83 * sin(phase * 0.78 + 1.09) + 0.26 * cos(phase * 1.35), unroll) * (1 - hills) +
         hills * (0.35 * sin(phase) + 0.09 * cos(phase * 1.82)) * (1 - asphalt) * (1 - lift) +
         lift * 0.08 * sin(phase);
       across.applyAxisAngle(axis, bank * (1 - ease(0.39, 0.46, p) + ease(0.689, 0.743, p)));
       normal.crossVectors(axis, across).normalize();
-      // Sumptuous thick sculpted satin width (matching the earlier bold ribbon) tapering gently into the portal
+      // Sumptuous thick sculpted satin width tapering gently into the portal
       const openWidth =
-        0.46 + 0.16 * sin(u * Math.PI * 1.85) ** 2 + 0.07 * sin(u * Math.PI * 3.1);
+        0.43 + 0.14 * sin(u * Math.PI * 1.85) ** 2 + 0.06 * sin(u * Math.PI * 3.1);
       const portalWidth = 0.44 + 0.10 * sin(u * Math.PI * 2.2);
       const hem = mix(openWidth, portalWidth, unroll);
       const span = mix(mix(hem, 1.02 + 0.24 * sin(phase), hills), laneWidth, road);
@@ -58,7 +58,7 @@ export function textile() {
         const hemRow = j === 0 || j === cols;
         const v = T.MathUtils.clamp(((j - 1) / (cols - 2)) * 2 - 1, -1, 1);
         const openPleat =
-          0.052 * sin(v * 6.2 + u * 6.5) + 0.032 * cos(v * 10.5 + u * 4.5) + 0.095 * v * v;
+          0.065 * sin(v * 6.8 + u * 4.5) + 0.035 * cos(v * 11.2 - u * 3.0) + 0.095 * v * v;
         const journeyPleat =
           sin(v * 7.4 + phase * 0.68) * 0.035 + sin(phase + v * 2.6) * 0.06 + 0.13 * v * v;
         const pleat = mix(openPleat, journeyPleat, unroll);
@@ -82,15 +82,15 @@ export function clothMaterial() {
   const paving = { value: 0 },
     feed = { value: 0 };
   const mat = new T.MeshPhysicalMaterial({
-    color: 0xe4a03c,
+    color: 0xd88e16,
     side: T.DoubleSide,
-    roughness: 0.315,
-    metalness: 0.61,
-    sheen: 0.56,
+    roughness: 0.22,
+    metalness: 0.84,
+    sheen: 0.08,
     sheenColor: 0xffdfa1,
     sheenRoughness: 0.45,
-    anisotropy: 0.68,
-    envMapIntensity: 1.36,
+    anisotropy: 0.72,
+    envMapIntensity: 0.98,
   });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { paving, feed });
@@ -108,8 +108,9 @@ export function clothMaterial() {
     float sideDistance=min(v,1.-v);
     float edge=1.-smoothstep(.002,.012,sideDistance);
     float stitch=1.-smoothstep(.0005,.0025,abs(sideDistance-.024));
-    float glint=pow(max(0.,sin(u*19.+v*.53)),8.);
-    diffuseColor.rgb*=.74+.65*glint+.54*edge+.18*stitch+.08*grain+.054*sin(v*596.+u*6.);
+    float glint=pow(max(0.,sin(u*14.+v*.65)),5.);
+    float fold=0.13*sin(v*16.+u*3.5);
+    diffuseColor.rgb*=.64+.38*glint+.14*edge+.08*stitch+fold+.025*paving*grain;
     vec3 tar=vec3(.031,.028,.024)+.024*grain;
     tar+=vec3(.77,.63,.36)*(1.-smoothstep(.004,.008,abs(sideDistance-.047)));
     tar+=vec3(.63,.54,.38)*(1.-smoothstep(.003,.006,abs(v-.5)))*step(.54,fract(weave.y*11.));

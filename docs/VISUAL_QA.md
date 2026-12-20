@@ -53,6 +53,14 @@ The RTX 2050 and mobile hardware remain unverified. The environment provided Swi
 - Verified `npm run typecheck` and `npm test` (`63` passed, `38` DB-dependent skipped), plus live Playwright WebGL captures against `http://127.0.0.1:3100/` at `1440×900` (`0%` and `30%` confirming clean fade-out on scroll), `1920×1080`, `768×1024`, and `390×844` with `0` console/page errors.
 - Updated the floating top pill menu in `src/components/journey/journey.tsx` to `Tours | Vehicles | Events`, mapping directly to the `tours`, `vehicles`, and `events` chapters (with the logo returning to `opening`). Removed the delayed `color` transition on `.gj-top-nav button` in `src/components/journey/journey.css` so the active emerald pill label switches straight to `#fff` without a dark-on-dark frame during scroll transitions. Re-verified `1440×900` (`0%`, `30%`) and `390×844` with `0` console/page errors.
 
+## Exact reference visual parity update (2026-12-20)
+
+- Added representative Kerala backwaters golden-hour portal scene (`assets/journey/source/arch-backwaters.png` -> `public/journey/arch-backwaters.webp`) framed inside the opening heritage arch (`src/components/journey/landscape.tsx`), dissolving cleanly (`p = 0.08` -> `0.185`) as the camera flies through into the 3D Munnar valley.
+- Warmed the carved sandstone arch albedos (`public/journey/arch/*_albedo.webp`) and rebuilt tapered `palm_frond.webp`, removed the horizontal floor seam across the left backdrop and top portrait gap by extending the plaster wall (`arcade()` hole geometry + soft alpha-faded arch floor patch), and tuned opening camera framing (`flight[0]`).
+- Reshaped `railCurve` (`src/components/journey/flight.ts`) so the 24k metallic gold satin ribbon (`src/components/journey/ribbon.ts`, `src/components/journey/satin.tsx`) sweeps cleanly in front of both pillars and tucks behind the upper-right arch ring with zero protruding cut edge.
+- Updated the opening UI (`src/components/journey/journey.tsx`, `src/components/journey/journey.css`): `Home | Fleet | Services | Contact` pill navbar (`Home` active on opening), tapered golden brush swoosh beneath `the Journey`, seamless `heritage-skyline` ground blend, and `01 TOURS` progress bar with gold dot + centered `02 VEHICLES` and `03 EVENTS`.
+- Verified live WebGL renders via headless Chrome CDP against `http://127.0.0.1:3000/` at `1440×900` (`0%`, `30%`, `56%`, `84%`, `100%`), `1920×1080` (`0%`), and `390×844` (`0%`) with `0` console/page errors, plus `npm run typecheck` and `npm test` (`63` passed, `38` DB-dependent skipped).
+
 ## Reproduce locally
 
 Use Node.js with Playwright available. Set `HP_PLAYWRIGHT` to its module path when it is installed outside the project and `HP_CHROME` to a compatible browser executable when needed. The script permits only a loopback server.

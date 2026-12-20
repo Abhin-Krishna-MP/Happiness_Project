@@ -43,7 +43,7 @@ function Stage({ rig, loaded, failed, software }: WorldProps & { software: boole
     <>
       <CameraRig rig={rig} />
       <Landscape rig={rig} />
-      <Veranda />
+      <Veranda rig={rig} />
       <Satin rig={rig} />
       <Coach rig={rig} />
       <Reception rig={rig} />
