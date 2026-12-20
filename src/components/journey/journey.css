@@ -115,6 +115,9 @@
   background: linear-gradient(90deg, #102219e8 0%, #14251ad1 23%, #14251a83 42%, #14251a1a 65%, transparent 82%);
   mask-image: linear-gradient(180deg, transparent 4%, #000 23% 75%, transparent 96%);
 }
+.gj-stage[data-chapter="tours"] .gj-grade::after {
+  background: linear-gradient(90deg, #0b1b11ba 0%, #10241780 28%, #10241724 52%, transparent 74%);
+}
 .gj-stage[data-chapter="opening"] .gj-grade {
   background:
     linear-gradient(90deg, #fbf4e9a8 0%, #faf1e455 28%, transparent 50%),
@@ -271,12 +274,99 @@
 }
 .gj-stage[data-light="true"] .gj-copy { color: #102c20; }
 .gj-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: .85rem;
   color: inherit;
-  font-size: clamp(.63rem, .78vw, .78rem);
-  line-height: 1.65;
+  font-size: clamp(.68rem, .86vw, .84rem);
+  line-height: 1.5;
   text-transform: uppercase;
-  font-weight: 800;
-  letter-spacing: .19em;
+  font-weight: 700;
+  letter-spacing: .24em;
+}
+.gj-stage[data-chapter="tours"] .gj-kicker::before,
+.gj-stage[data-chapter="tours"] .gj-kicker::after,
+.gj-stage[data-chapter="vehicles"] .gj-kicker::before,
+.gj-stage[data-chapter="vehicles"] .gj-kicker::after,
+.gj-stage[data-chapter="events"] .gj-kicker::before,
+.gj-stage[data-chapter="events"] .gj-kicker::after {
+  content: "";
+  width: 2.3rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e8c366, transparent);
+}
+.gj-title-leaf {
+  display: inline-block;
+  width: clamp(1.7rem, 2.5vw, 2.6rem);
+  height: auto;
+  margin-left: .45rem;
+  vertical-align: middle;
+  transform: translateY(-0.08em);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
+}
+.gj-tours-swoosh {
+  width: clamp(140px, 14vw, 210px);
+  height: auto;
+  margin: -0.35rem 0 0.55rem clamp(5.5rem, 11vw, 11.5rem);
+  opacity: var(--gj-copy, 1);
+  transform: translateY(var(--gj-lift, 0px));
+}
+.gj-stage[data-chapter="tours"] .gj-copy,
+.gj-stage[data-chapter="vehicles"] .gj-copy,
+.gj-stage[data-chapter="events"] .gj-copy {
+  width: min(56%, 54rem);
+}
+.gj-stage[data-chapter="tours"] .gj-copy h1,
+.gj-stage[data-chapter="vehicles"] .gj-copy h1,
+.gj-stage[data-chapter="events"] .gj-copy h1 {
+  font-size: clamp(2.8rem, min(4.8vw, 8.6vh), 5.6rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  text-shadow: 0 3px 18px rgba(8, 22, 12, 0.42);
+}
+.gj-stage[data-chapter="tours"] .gj-copy .gj-sline-1 {
+  background: linear-gradient(92deg, #fffdf7 0%, #fffdf7 46%, #f4d67c 76%, #eab744 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.gj-stage[data-chapter="vehicles"] .gj-copy .gj-sline-1,
+.gj-stage[data-chapter="events"] .gj-copy .gj-sline-1 {
+  font-style: italic;
+  background: linear-gradient(92deg, #f9e8b2 0%, #edd078 52%, #d8a436 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-right: 0.14em;
+}
+.gj-stage[data-chapter="tours"] .gj-description,
+.gj-stage[data-chapter="vehicles"] .gj-description {
+  border-left: 2px solid rgba(232, 195, 102, 0.85);
+  padding-left: 1rem;
+  margin-top: .35rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: rgba(255, 251, 240, 0.94);
+}
+.gj-stage[data-chapter="events"] .gj-description {
+  margin-top: .35rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.55;
+  color: rgba(255, 251, 240, 0.92);
+}
+.gj-stage[data-chapter="tours"] .gj-actions::before,
+.gj-stage[data-chapter="vehicles"] .gj-actions::before,
+.gj-stage[data-chapter="events"] .gj-actions::before {
+  display: none;
+}
+.gj-stage[data-chapter="tours"] .gj-actions .gj-button,
+.gj-stage[data-chapter="vehicles"] .gj-actions .gj-button,
+.gj-stage[data-chapter="events"] .gj-actions .gj-button {
+  background: rgba(18, 42, 22, 0.48);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1.5px #e8c366, 0 0 22px rgba(232, 195, 102, 0.35);
 }
 /* Opening Hero: exact staggered Playfair Display + rotated Yellowtail gold script from HTML reference */
 .gj-copy-opening {
@@ -512,10 +602,35 @@
   transition: background .3s, color .3s, box-shadow .3s;
 }
 .gj-stage[data-light="false"] .gj-bottom-pill {
-  background: linear-gradient(180deg, #0d261be6 0%, #091c14eb 100%);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(217, 165, 43, 0.42);
+  background: linear-gradient(180deg, rgba(32, 54, 24, 0.54) 0%, rgba(18, 34, 14, 0.62) 100%);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3), 0 0 16px rgba(232, 195, 102, 0.18), inset 0 0 0 1.5px rgba(232, 195, 102, 0.68);
   color: #f9f0de;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+}
+.gj-rail-dot-ind {
+  display: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #e8c366;
+  margin-bottom: 2px;
+}
+.gj-stage[data-light="false"] .gj-rail {
+  grid-template-columns: repeat(3, 1fr);
+}
+.gj-stage[data-light="false"] .gj-rail-seg-lead {
+  justify-content: center;
+}
+.gj-stage[data-light="false"] .gj-rail-num,
+.gj-stage[data-light="false"] .gj-rail-track {
+  display: none;
+}
+.gj-stage[data-light="false"] .gj-rail-dot-ind {
+  display: block;
+}
+.gj-stage[data-light="false"] .gj-rail-seg button[aria-current="step"] .gj-rail-dot-ind {
+  background: #e8c366;
+  box-shadow: 0 0 10px rgba(232, 195, 102, 0.85);
 }
 .gj-motion {
   flex: none;

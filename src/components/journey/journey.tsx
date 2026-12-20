@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, MapPin } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useSiteState } from "@/components/providers/site-state";
 import { Logo } from "@/components/ui/logo";
 import { AssistantWidget } from "@/components/layout/assistant-widget";
@@ -48,6 +48,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
   const sync = useRef<() => void>(() => {});
   const opener = useRef<HTMLElement | null>(null);
   const locked = useRef(false);
+  const looping = useRef(false);
   const progress = useRef(0);
   const active = useRef(0);
   const [chapter, setChapter] = useState(0);
@@ -108,22 +109,22 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     const host = stage.current;
     if (!node || !host) return;
     const maxScroll = Math.max(1, node.offsetHeight - host.offsetHeight);
-    if (window.scrollY >= maxScroll - 2) window.scrollTo({ top: 0, behavior: "instant" });
+    const loopScroll = maxScroll * 0.955;
+    if (window.scrollY >= loopScroll - 2) window.scrollTo({ top: 0, behavior: "instant" });
 
     let raf = 0;
     let last = performance.now();
-    const speed = maxScroll / 26000; // ~26s full cinematic journey
+    const speed = loopScroll / 24000; // ~24s full cinematic loop
 
     const step = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
       const next = window.scrollY + dt * speed;
-      if (next >= maxScroll) {
-        window.scrollTo({ top: maxScroll, behavior: "instant" });
-        setAutoPlay(false);
-        return;
+      if (next >= loopScroll) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      } else {
+        window.scrollTo({ top: next, behavior: "instant" });
       }
-      window.scrollTo({ top: next, behavior: "instant" });
       raf = requestAnimationFrame(step);
     };
     const cancel = () => setAutoPlay(false);
@@ -159,7 +160,16 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
         );
       }
       const p = progress.current;
-      const idx = segment(p);
+      if (!locked.current && !looping.current && p >= 0.955) {
+        looping.current = true;
+        window.scrollTo({ top: 0, behavior: "instant" });
+        progress.current = 0;
+        requestAnimationFrame(() => {
+          looping.current = false;
+        });
+      }
+      const pClamped = progress.current;
+      const idx = segment(pClamped);
       if (idx !== active.current) {
         active.current = idx;
         setChapter(idx);
@@ -253,18 +263,15 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
   }, [open]);
 
   const scene = copy[chapter];
-  const destinations = ["munnar", "alleppey", "kochi"]
-    .map((slug) => catalog.destinations.find((place) => place.slug === slug))
-    .filter((place) => place !== undefined);
   const request = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (scene.id === "opening") open({ type: "tours" }, event.currentTarget);
     else open({ type: scene.id === "closing" ? "contact" : scene.id }, event.currentTarget);
   };
-  const topNavItems: { label: string; target: Chapter; active: boolean }[] = [
-    { label: "Home", target: "opening", active: scene.id === "opening" },
-    { label: "Fleet", target: "vehicles", active: scene.id === "vehicles" },
-    { label: "Services", target: "tours", active: scene.id === "tours" || scene.id === "events" },
-    { label: "Contact", target: "closing", active: scene.id === "closing" },
+  const topNavItems: { label: string; target?: Chapter; active: boolean; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void }[] = [
+    { label: "Home", target: "opening", active: scene.id === "opening", onClick: () => go("opening") },
+    { label: "Fleet", target: "vehicles", active: scene.id === "vehicles", onClick: () => go("vehicles") },
+    { label: "Services", target: "tours", active: scene.id === "tours" || scene.id === "events", onClick: () => go("tours") },
+    { label: "Contact", active: panel?.type === "contact", onClick: (e) => open({ type: "contact" }, e.currentTarget) },
   ];
   const serviceRail = [
     { num: "01", id: "tours" as Chapter, label: "TOURS", aria: "Tours" },
@@ -363,7 +370,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
                 key={item.label}
                 type="button"
                 aria-current={item.active ? "page" : undefined}
-                onClick={() => go(item.target)}
+                onClick={item.onClick}
               >
                 {item.label}
               </button>
@@ -390,8 +397,15 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
           {scene.label && <p className="gj-kicker">{scene.label}</p>}
           <h1 id="gj-heading">
             {scene.lines.map((line, i) => (
-              <span key={line} className={scene.id === "opening" ? `gj-line-${i}` : undefined}>
+              <span key={line} className={scene.id === "opening" ? `gj-line-${i}` : `gj-sline-${i}`}>
                 {line}
+                {scene.id === "tours" && i === 0 && (
+                  <svg className="gj-title-leaf" viewBox="0 0 36 28" fill="none" stroke="#e8c366" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 24C6 12 16 4 28 4C26 16 16 22 4 24Z" />
+                    <path d="M4 24C12 17 20 11 28 4" />
+                    <path d="M17 23C19 15 25 10 33 10C31 18 25 22 17 23Z" />
+                  </svg>
+                )}
               </span>
             ))}
           </h1>
@@ -405,6 +419,18 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
                 </linearGradient>
               </defs>
               <path d="M4 22 C74 10, 168 4, 254 5 C170 9, 76 16, 4 22 Z" fill="url(#gj-swoosh-grad)" />
+            </svg>
+          )}
+          {(scene.id === "tours" || scene.id === "vehicles" || scene.id === "events") && (
+            <svg className="gj-tours-swoosh" viewBox="0 0 220 26" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="gj-tours-swoosh-grad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#e8c366" />
+                  <stop offset="55%" stopColor="#f5d982" />
+                  <stop offset="100%" stopColor="#c7942c" stopOpacity="0.2" />
+                </linearGradient>
+              </defs>
+              <path d="M2 22 C54 6, 134 2, 214 10 C138 9, 58 13, 2 22 Z" fill="url(#gj-tours-swoosh-grad)" />
             </svg>
           )}
           {scene.description && (
@@ -432,15 +458,6 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
                 {scene.action} <ArrowRight aria-hidden="true" />
               </button>
             )}
-            {scene.id === "vehicles" && (
-              <button
-                className="gj-text-button"
-                type="button"
-                onClick={(event) => open({ type: "estimator" }, event.currentTarget)}
-              >
-                Estimate fare
-              </button>
-            )}
           </div>
           {scene.id === "closing" && (
             <div className="gj-contact-inline">
@@ -455,21 +472,6 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             </div>
           )}
         </section>
-
-        {scene.id === "tours" && destinations.length > 0 && (
-          <div className="gj-hotspots" aria-label="Featured destinations">
-            {destinations.map((place) => (
-              <button
-                key={place.slug}
-                type="button"
-                className="gj-hotspot"
-                onClick={(event) => open({ type: "tours", destination: place.slug }, event.currentTarget)}
-              >
-                <MapPin size={14} aria-hidden="true" /> {place.name}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div className="gj-float-stack" aria-label="Quick contact">
           <button
@@ -556,6 +558,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
                     onClick={() => go(item.id)}
                   >
                     <span className="gj-rail-num" aria-hidden="true">{item.num}</span>
+                    <span className="gj-rail-dot-ind" aria-hidden="true" />
                     <span className="gj-rail-label">{item.label}</span>
                   </button>
                   {idx === 0 && (

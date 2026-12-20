@@ -78,23 +78,22 @@ const railCurve = new CatmullRomCurve3(
     [6.82, 3.22, 3.50], // 8: wide right sweep
     [6.68, 4.38, 2.68], // 9: upper-right inward curl
     [5.25, 5.18, 2.04], // 10: tucked cleanly BEHIND upper-right arch ring (END of p = 0 wrap)
-    [5.48, 5.88, 2.02], // 11: rotates smoothly up around outer arch shoulder
-    [4.68, 6.54, 2.66], // 12: clears top-right crown smoothly
-    [3.64, 6.40, 3.74], // 13: sweeps cleanly forward above keystone
-    [2.98, 4.92, 4.55], // 14: graceful downward curve in front of opening
-    [3.32, 3.18, 4.05], // 15: aligns straight into dead-center of portal
-    [3.61, 2.05, 2.65], // 16: glides STRAIGHT INTO clear arch opening
-    [3.61, 1.70, 1.15], // 17: cleanly through barrel vault soffit
-    [3.52, 1.32, -2.5], // 18: emerging straight into Munnar hills
-    [2.65, -0.15, -8.0], // 19
-    [0.85, -1.95, -15.0], // 20
-    [1.85, -3.3, -23.0], // 21
-    [3.1, -3.65, -31.0], // 22
+    [5.18, 5.45, 2.38], // 11: glides gracefully forward along inner-upper arch curve
+    [4.45, 4.95, 3.05], // 12: sweeps inward toward arch center
+    [3.88, 3.85, 3.15], // 13: smooth S-curve lead-in above center
+    [3.58, 2.65, 2.65], // 14: guides smoothly into arch opening
+    [3.61, 1.85, 1.65], // 15: glides straight through barrel vault
+    [3.61, 1.45, 0.35], // 16: exits arch cleanly
+    [3.55, 1.05, -2.5], // 17: emerging straight into Munnar hills
+    [2.65, -0.25, -8.0], // 18
+    [0.85, -1.95, -15.0], // 19
+    [1.85, -3.3, -23.0], // 20
+    [3.1, -3.65, -31.0], // 21
   ].map((v) => new Vector3(...v)),
 );
 // Exact normalized arc-length fraction where control point 10 sits behind the upper-right arch shoulder
-const RAIL_OPEN_END = 0.236;
-const RAIL_EXIT_TAIL = 0.56; // keeps trailing end flowing into the arch opening at p = 0.19
+const RAIL_OPEN_END = 0.252;
+const RAIL_EXIT_TAIL = 0.58; // keeps trailing end flowing into the arch opening at p = 0.19
 export const rows = 168,
   cols = 28;
 export function silkState(p: number) {
