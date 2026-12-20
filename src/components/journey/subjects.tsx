@@ -300,138 +300,99 @@ export function Coach({ rig }: Control) {
   );
 }
 
-function Lanterns() {
-  const row = useMemo(() => {
-    const group = new T.Group();
-    const stem = new T.CylinderGeometry(0.047, 0.048, 0.29, 12);
-    const light = new T.SphereGeometry(0.023, 8, 6);
-    const wax = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff961c, emissiveIntensity: 0.65 });
-    const glow = new T.MeshBasicMaterial({ color: 0xfff3ce });
-    for (const [geo, mat] of [
-      [stem, wax],
-      [light, glow],
-    ] as const) {
-      const set = new T.InstancedMesh(geo, mat, 40);
-      for (let i = 0; i < 40; i++) {
-        const flame = geo === light;
-        const m = new T.Matrix4().makeScale(1, flame ? 2.6 : 1, 1);
-        m.setPosition(i % 2 ? 3.33 : -1.58, flame ? 0.34 : 0.145, -i * 0.48 - 2);
-        set.setMatrixAt(i, m);
-      }
-      group.add(set);
-    }
-    return group;
-  }, []);
-  useEffect(
-    () => () =>
-      row.traverse((o) => {
-        if (o instanceof T.InstancedMesh) {
-          o.dispose();
-          o.geometry.dispose();
-          o.material.dispose();
-        }
-      }),
-    [row],
-  );
-  return <primitive object={row} />;
-}
-function lights() {
-  const coords: number[] = [];
-  for (let i = 0; i < 40; i++) coords.push(i % 2 ? 3.33 : -1.58, 0.34, -i * 0.48 - 2);
-  for (let j = 0; j < 11; j++) {
-    for (let i = 0; i < 75; i++) {
-      const t = i / 74;
-      coords.push(-9 + 20 * t, 4.22 - 0.78 * Math.sin(t * 3 * Math.PI) ** 2 + 0.175 * Math.cos(j), -j * 2.75);
-    }
+type ReceptionPlan = {
+  placements: Record<string, [number, number, number, number, number][]>;
+  lights: [number, number, number, number][];
+};
+
+// garden.py models everything in metres relative to the entrance. Apply the GLB
+// decode matrix after each placement, including the quantized template offset.
+function assembleGarden(source: T.Group, plan: ReceptionPlan, grass: T.Texture) {
+  const group = new T.Group();
+  const transform = new T.Matrix4();
+  source.updateMatrixWorld(true);
+  for (const [name, rows] of Object.entries(plan.placements)) {
+    const part = source.getObjectByName(name)?.getObjectByProperty("isMesh", true) as T.Mesh;
+    const shared = { vertexColors: true, side: T.DoubleSide, toneMapped: false };
+    const material = name === "Lawn"
+      ? new T.MeshBasicMaterial({ ...shared, map: grass, color: new T.Color(1.32, 1.45, 1.03) })
+      : name === "Drapery" || name === "Firelight"
+        ? new T.MeshBasicMaterial({ ...shared, color: name === "Firelight" ? new T.Color(2, 1.7, 1.7) : 0xffffff })
+        : new T.MeshStandardMaterial({
+          ...shared, roughness: name === "Lantern" ? .28 : .64, metalness: name === "Lantern" ? .42 : .06,
+          color: new T.Color(1.13, 1.1, 1.03),
+        });
+    const batch = new T.InstancedMesh(part.geometry, material, rows.length);
+    batch.name = name;
+    rows.forEach(([x, depth, height, angle, scale], i) => {
+      transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
+      transform.setPosition(x, height, -depth);
+      batch.setMatrixAt(i, transform.multiply(part.matrixWorld));
+    });
+    group.add(batch);
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(coords, 3));
-  return g;
+  return group;
 }
 
 export function Reception({ rig }: Control) {
-  const [table, arch] = useLoader(GLTFLoader, ["/journey/supper.glb", "/journey/trellis.glb"]);
+  const { scene } = useLoader(GLTFLoader, "/journey/kerala/reception.glb");
+  const raw = useLoader(T.FileLoader, "/journey/kerala/reception.json") as string;
+  const grass = useTexture("/journey/kerala/blades.webp");
+  const plan = useMemo(() => JSON.parse(raw) as ReceptionPlan, [raw]);
+  const pieces = useMemo(() => assembleGarden(scene, plan, grass), [scene, plan, grass]);
   const garden = useRef<T.Group>(null!);
   const lamps = useRef<T.ShaderMaterial>(null!);
-  const glow = useRef<T.PointLight>(null!);
-  const bulb = useMemo(lights, []);
-  const tables = useMemo(() => {
-    const instances: T.InstancedMesh[] = [];
-    table.scene.traverse((obj) => {
-      if (!(obj instanceof T.Mesh)) return;
-      const flame = obj.material.name === "Flame";
-      const group = new T.InstancedMesh(
-        obj.geometry,
-        flame ? new T.MeshBasicMaterial({ color: 0xffdf83 }) : obj.material,
-        10,
-      );
-      const transform = new T.Matrix4();
-      for (let i = 0; i < 10; i++) {
-        transform.makeRotationY(0.5 * i);
-        transform.setPosition(i % 2 === 0 ? -3.5 : 5.2, 0, -6 - 4 * Math.floor(i / 2));
-        group.setMatrixAt(i, transform);
+  const bulbs = useMemo(() => {
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute("position", new T.Float32BufferAttribute(plan.lights.flatMap(([x, d, h]) => [x, h, -d]), 3));
+    geometry.setAttribute("radius", new T.Float32BufferAttribute(plan.lights.map(row => row[3]), 1));
+    return geometry;
+  }, [plan]);
+  useEffect(() => () => {
+    for (const batch of pieces.children) {
+      if (batch instanceof T.InstancedMesh) {
+        batch.dispose();
+        batch.material.dispose();
       }
-      instances.push(group);
-    });
-    return instances;
-  }, [table]);
-  useEffect(
-    () => () =>
-      tables.forEach((obj) => {
-        obj.dispose();
-        if (obj.material instanceof T.MeshBasicMaterial) obj.material.dispose();
-      }),
-    [tables],
-  );
-  useFrame((_, dt) => {
+    }
+    bulbs.dispose();
+  }, [pieces, bulbs]);
+  useFrame(({ gl }, dt) => {
     const p = rig.current.progress;
-    const show = ease(0.62, 0.712, p);
+    const show = ease(.62, .712, p);
     garden.current.visible = show > 0;
-    garden.current.position.y = ground - 0.09 - (1 - show) * 5.1;
+    garden.current.position.y = ground - .087 - (1 - show) * 9;
     const u = lamps.current.uniforms;
-    if (!rig.current.paused) u.time.value += Math.min(dt, 0.06);
-    u.on.value = ease(0.66, 0.754, p);
-    glow.current.intensity = show * 23;
+    if (!rig.current.paused) u.time.value += Math.min(dt, .06);
+    u.on.value = ease(.66, .754, p);
+    u.height.value = gl.domElement.height;
   });
   return (
     <group ref={garden} position={[0, ground, -77]}>
-      <Lanterns />
-      <group position={[3.5, 0, -17]} rotation-y={-0.17}>
-        <primitive object={arch.scene} />
-        <pointLight color="#ffb863" position={[0, 2.4, 1.28]} intensity={12} distance={6} />
-      </group>
-      {tables.map((o) => (
-        <primitive key={o.uuid} object={o} />
-      ))}
-      {Array.from({ length: 10 }, (_, i) => (
-        <Shade
-          key={i}
-          x={i % 2 === 0 ? -3.5 : 5.2}
-          y={0.02}
-          z={-6 - 4 * Math.floor(i / 2)}
-          w={4.8}
-          h={4.8}
-          strength={0.89}
-        />
-      ))}
-      <pointLight ref={glow} position={[4.5, 2.54, -7.1]} color="#ffb04c" distance={12} />
-      <points geometry={bulb}>
+      <primitive object={pieces} />
+      <pointLight position={[2.87, 2.1, -15.7]} intensity={29} color="#ffcf85" distance={8} />
+      <pointLight position={[3.91, 2.6, -7.56]} intensity={26} color="#ffdaab" distance={14} />
+      <pointLight position={[-2.3, 2.6, -10.5]} intensity={18} color="#ffce93" distance={12} />
+      <points geometry={bulbs}>
         <shaderMaterial
           ref={lamps}
           transparent
           blending={T.AdditiveBlending}
           depthWrite={false}
-          uniforms={{ time: { value: 0 }, on: { value: 0 } }}
-          vertexShader={`uniform float time,on;varying float amount;
-     void main(){
-      vec4 mv=modelViewMatrix*vec4(position,1.);
-      gl_Position=projectionMatrix*mv;
-      amount=on*(.82+.18*sin(time*1.6+position.x*4.+position.z));
-      gl_PointSize=clamp((position.y<1.?435.:215.)/(-mv.z),3.,104.);
-     }`}
+          uniforms={{ time: { value: 0 }, on: { value: 0 }, height: { value: 1 } }}
+          vertexShader={`uniform float time,on,height;attribute float radius;varying float amount;
+            void main(){
+              vec4 mv=modelViewMatrix*vec4(position,1.);
+              gl_Position=projectionMatrix*mv;
+              amount=on*(.88+.12*sin(time*1.9+position.x*4.+position.z));
+              gl_PointSize=clamp(radius*height*19./max(.15,-mv.z),3.,180.);
+            }`}
           fragmentShader={`varying float amount;
-    void main(){float d=length(gl_PointCoord-.5);
-     gl_FragColor=vec4(1.,.45,.08,amount*(exp(-d*10.)+.85*(1.-smoothstep(.018,.073,d))));}`}
+            void main(){
+              float d=length(gl_PointCoord-.5);
+              float flare=exp(-d*10.)+.54*exp(-d*d*112.);
+              gl_FragColor=vec4(1.,.48,.098,amount*flare);
+            }`}
         />
       </points>
     </group>

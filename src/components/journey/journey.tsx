@@ -462,6 +462,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
           {scene.id === "closing" && (
             <div className="gj-contact-inline">
               <a href={`tel:${catalog.settings.phoneE164}`}>{catalog.settings.phoneDisplay}</a>
+              <a href="/journey/kerala/credits.txt" target="_blank" rel="noreferrer">3D credits</a>
               {Object.entries(catalog.settings.social)
                 .filter(([, url]) => Boolean(url))
                 .map(([name, url]) => (

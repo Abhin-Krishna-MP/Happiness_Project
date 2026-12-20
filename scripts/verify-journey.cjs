@@ -315,9 +315,13 @@ async function monitor(page) {
     hasTouch: true,
     reducedMotion: "reduce",
   });
-  await fallback.route("**/journey/valley.webp", (route) => route.abort());
+  await fallback.route("**/journey/kerala/ranges.webp", (route) => route.abort());
   await fallback.route("**/journey/tours-portrait.webp", (route) => route.abort());
   await ready(fallback);
+  // In next dev the deliberately aborted asset can open the framework error
+  // overlay. Check the real fallback first, then hide only the dev portal in this test.
+  await fallback.locator('.gj-stage[data-renderer="fallback"]').waitFor();
+  await fallback.addStyleTag({ content: "nextjs-portal { display: none !important }" });
   await clickChapter(fallback, "Tours");
   await fallback.waitForFunction(() =>
     [...document.querySelectorAll(".gj-fallback img")].some(

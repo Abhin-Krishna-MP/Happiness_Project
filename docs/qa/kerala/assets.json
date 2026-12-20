@@ -1,0 +1,101 @@
+{
+  "webBytes": 6527408,
+  "counts": {
+    "Canopy": {
+      "instances": 170,
+      "minBaseClearance": 7.418
+    },
+    "Coconut": {
+      "instances": 17,
+      "minBaseClearance": 3.968
+    },
+    "Areca": {
+      "instances": 54,
+      "minBaseClearance": 3.035
+    },
+    "Banana": {
+      "instances": 47,
+      "minBaseClearance": 1.851
+    },
+    "Vine": {
+      "instances": 30,
+      "minBaseClearance": 1.022
+    },
+    "Fern": {
+      "instances": 113,
+      "minBaseClearance": 0.932
+    },
+    "Boulder": {
+      "instances": 129,
+      "minBaseClearance": 0.354
+    },
+    "Litter": {
+      "instances": 94,
+      "minBaseClearance": 0.38
+    },
+    "Shrub": {
+      "instances": 237,
+      "minBaseClearance": 3.543
+    }
+  },
+  "packs": {
+    "public/journey/kerala/": {
+      "bytes": 3295804,
+      "meshes": {
+        "Bank": 74400,
+        "Guard": 1086,
+        "Malabar": 960,
+        "Musa": 1440,
+        "WildGinger": 1800,
+        "Areca": 732,
+        "Banana": 1104,
+        "Boulder": 270,
+        "Canopy": 280,
+        "Coconut": 916,
+        "Fern": 1152,
+        "Litter": 48,
+        "Shrub": 60,
+        "Vine": 2516,
+        "ArecaLow": 154,
+        "CanopyLow": 124,
+        "CoconutLow": 200,
+        "Banquet": 4496,
+        "Drapery": 18432,
+        "Firelight": 11280,
+        "Framework": 4680,
+        "Lantern": 256,
+        "Lawn": 35728,
+        "RoseSpray": 1176
+      }
+    },
+    "assets/journey/source/kerala/meshopt/": {
+      "bytes": 939936,
+      "meshes": {
+        "Bank": 74400,
+        "Guard": 1086,
+        "Malabar": 960,
+        "Musa": 1440,
+        "WildGinger": 1800,
+        "Areca": 732,
+        "Banana": 1104,
+        "Boulder": 270,
+        "Canopy": 280,
+        "Coconut": 916,
+        "Fern": 1152,
+        "Litter": 48,
+        "Shrub": 60,
+        "Vine": 2516,
+        "ArecaLow": 154,
+        "CanopyLow": 124,
+        "CoconutLow": 200,
+        "Banquet": 4496,
+        "Drapery": 18432,
+        "Firelight": 11280,
+        "Framework": 4680,
+        "Lantern": 256,
+        "Lawn": 35728,
+        "RoseSpray": 1176
+      }
+    }
+  }
+}

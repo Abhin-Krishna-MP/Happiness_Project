@@ -1,0 +1,20 @@
+Kerala • Golden Journey environment
+
+Tropical Plants Pack M02P by MozzarellaARC
+https://sketchfab.com/3d-models/tropical-plants-pack-m02p-2f093afb792742438f0f7ba7eaab90f0
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Adaptations include plant selection, transforms, atlas repacking, UV changes,
+vertex shading, animation and compression. Palm fronds use the pack's leaf map.
+
+Poly Haven • CC0
+https://polyhaven.com/license
+Rocky Terrain, Sparse Grass, Aerial Grass Rock, Brown Mud Leaves 01,
+Forrest Ground 01, Overcast Soil and Mossy Forest. Colour, resolution,
+roughness, normal maps and lighting have been adapted for this landscape.
+
+The existing Happiness Projects grove is retained. The new hill panorama,
+understory, coconut and banana cutouts and asphalt scan-style texture are
+AI-generated representative artwork for this project.
+The web exports contain no BlenderKit or Peak&Tower models.
+The meadow detail and mossy bank maps are generated artwork as well.

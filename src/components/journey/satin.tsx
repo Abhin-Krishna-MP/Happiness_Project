@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, type RefObject } from "react";
+import { useRainMaps } from "./rain";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils } from "three";
 import { silkState, type Rig } from "./flight";
@@ -8,7 +9,8 @@ const mix = MathUtils.lerp;
 export type Control = { rig: RefObject<Rig> };
 export function Satin({ rig }: Control) {
   const { geometry, shape } = useMemo(textile, []);
-  const { mat, paving, feed } = useMemo(clothMaterial, []);
+  const [normal, palms, ranges, asphalt] = useRainMaps();
+  const { mat, paving, feed } = useMemo(() => clothMaterial([normal, palms, ranges, asphalt]), [normal, palms, ranges, asphalt]);
   const clock = useRef(0);
   useFrame((_, dt) => {
     const { progress: p, paused } = rig.current;
@@ -18,7 +20,7 @@ export function Satin({ rig }: Control) {
     paving.value = road;
     feed.value = p * 3 - clock.current * 0.012;
     mat.metalness = mix(mix(0.84, 0.62, unroll), 0.035, road);
-    mat.roughness = mix(mix(0.24, 0.32, unroll), 0.89, road);
+    mat.roughness = mix(mix(0.24, 0.32, unroll), 0.79, road);
     mat.color.setRGB(
       mix(0.68, 0.78, unroll) - 0.18 * lift,
       mix(0.30, 0.34, unroll) - 0.119 * lift,

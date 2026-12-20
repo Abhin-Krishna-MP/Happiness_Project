@@ -1,4 +1,5 @@
 import * as T from "three";
+import { wetPaving } from "./rain";
 import { ease } from "./timeline";
 import { rows, cols, center, laneWidth, silkState } from "./flight";
 
@@ -79,7 +80,7 @@ export function textile() {
   return { geometry, shape };
 }
 
-export function clothMaterial() {
+export function clothMaterial(maps?: T.Texture[]) {
   const paving = { value: 0 },
     feed = { value: 0 };
   const mat = new T.MeshPhysicalMaterial({
@@ -118,6 +119,7 @@ export function clothMaterial() {
     diffuseColor.rgb=mix(diffuseColor.rgb,tar,paving*(1.-edge));
   `,
       );
+    if (maps) wetPaving(shader, maps, "paving");
   };
   return { mat, paving, feed };
 }

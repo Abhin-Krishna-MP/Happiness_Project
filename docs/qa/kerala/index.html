@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kerala • Journey review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#111c17;color:#eee9dc;max-width:1520px;padding:3vw;font:16px/1.5 system-ui,sans-serif}
+h1,h2{font:normal clamp(2em,4vw,4.6em)/1.1 Georgia,serif;margin:20px 0}h2{font-size:2em}p{max-width:72ch;color:#bfcabd}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}button{font:inherit;border-radius:2em;border:1px solid #748572;color:inherit;padding:8px 18px;background:none;cursor:pointer}button[aria-pressed=true]{color:#132017;background:#e5d3a3}
+section{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:0}img{display:block;width:100%;height:auto;border-radius:4px}figcaption{font-size:.85em;margin:8px 0;color:#e5d3a3}a{color:inherit}small{color:#d4c696;text-transform:uppercase;letter-spacing:.2em}
+@media(max-width:840px){section{grid-template-columns:1fr}}
+</style>
+<small>Happiness Projects / Golden Journey</small>
+<h1>After the monsoon</h1>
+<p>Compare the original and updated website at the same scroll position. Open a frame for the full-size capture. Animated headlights, camera drift and wind vary between samples.</p>
+<nav aria-label="Scroll position"></nav>
+<section>
+<figure><a id="old" href="before48.jpg"><img src="before48.jpg" alt="Original road scene"></a><figcaption>Original website</figcaption></figure>
+<figure><a id="new" href="after48.jpg"><img src="after48.jpg" alt="Updated road scene"></a><figcaption>Updated website</figcaption></figure>
+</section>
+<h2>Environment studies</h2>
+<p>Cycles renders isolate the environment and animated road. The website adds the vehicle, arch, reception and interface.</p>
+<section>
+<figure><a href="cycles-121.png"><img src="cycles-121.png" alt="Wet Kerala road curving through a plantation"></a><figcaption>Frame 121 / Road approach</figcaption></figure>
+<figure><a href="cycles-76.png"><img src="cycles-76.png" alt="Golden ribbon over the forest floor"></a><figcaption>Frame 76 / Ribbon descent</figcaption></figure>
+</section>
+<h2>Left bank</h2>
+<figure><a href="verge-detail.png"><img src="verge-detail.png" alt="Close view of the mossy hillside and exposed roadside soil"></a><figcaption>Inspection camera / Roadside grass clumps removed</figcaption></figure>
+<p><a href="PERFORMANCE.md">Performance notes</a> · <a href="../../../public/journey/kerala/credits.txt">Credits</a></p>
+<script>
+const nav=document.querySelector("nav")
+for(const p of [17,30,48,56,70,84,100]){
+ const b=document.createElement("button")
+ b.textContent=p+"%"
+ b.setAttribute("aria-pressed",p===48)
+ b.onclick=()=>{
+  for(const btn of nav.children)btn.setAttribute("aria-pressed",b===btn)
+  for(const [id,kind] of [["old","before"],["new","after"]]){
+   const link=document.getElementById(id)
+   link.href=link.firstChild.src=kind+p+".jpg"
+   link.firstChild.alt=kind+" at "+p+"% scroll"
+  }
+ }
+ nav.appendChild(b)
+}
+</script>
+</html>

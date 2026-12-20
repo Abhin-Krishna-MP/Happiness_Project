@@ -7,6 +7,8 @@ import { ground, laneWidth, roadCenter } from "./flight";
 import { ease } from "./timeline";
 import type { Control } from "./satin";
 
+import { useRainMaps, wetPaving } from "./rain";
+import { Kerala } from "./kerala";
 const { sin, cos, abs } = Math;
 const ARCH_X = 3.61;
 const ARCH_BASE_Y = -0.02;
@@ -209,14 +211,14 @@ function slope(x: number, d: number) {
   const garden = ease(68, 81, d);
   const bank = Math.max(0, abs(x - roadCenter(d)) - laneWidth - 0.29);
   const rise = (0.32 + 0.14 * sin(d * 0.149 + x * 0.37) + 0.21 * cos(0.43 * x + 0.091 * d)) * Math.min(bank, 14);
-  const field =
-    0.23 * cos(4.46 * bank + 0.6 * sin(0.86 * d)) + 0.11 * sin(d * 4.25 + x) + 0.048 * sin(9 * d + x * 5);
+  const field = 0.23 * cos(4.46 * bank + 0.6 * sin(0.86 * d)) + 0.11 * sin(d * 4.25 + x) + 0.048 * sin(9 * d + x * 5);
   return ground - 0.12 + ease(0, 1.05, bank) * (rise + field + 0.32) * (1 - garden);
 }
+
 function terrain() {
   const g = new T.PlaneGeometry(1, 1, 148, 222);
   const { position: pos, uv } = g.attributes;
-  const colors = [];
+  const colors: number[] = [];
   for (let i = 0; i < pos.count; i++) {
     const d = uv.getY(i) * 125 - 4;
     const offset = (uv.getX(i) - 0.5) * 43;
@@ -224,14 +226,14 @@ function terrain() {
     const y = slope(x, d);
     pos.setXYZ(i, x, y, -d);
     uv.setXY(i, x * 0.34, d * 0.34);
-    const a =
-      (0.53 + 0.22 * sin(x * 1.4 + d * 0.82) + 0.13 * cos(x * 4.5 + d * 0.41)) * (1 - 0.69 * ease(67, 82, d));
+    const a = (0.53 + 0.22 * sin(x * 1.4 + d * 0.82) + 0.13 * cos(x * 4.5 + d * 0.41)) * (1 - 0.69 * ease(67, 82, d));
     colors.push(a * 0.87, a * 0.81, a * 0.58);
   }
   g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
   return g;
 }
+
 function pave() {
   const g = new T.PlaneGeometry(1, 1, 1, 110);
   const { position: pos, uv } = g.attributes;
@@ -316,8 +318,9 @@ function Plantations({ rig }: Control) {
     </>
   );
 }
-export function Landscape({ rig }: Control) {
-  const sky = useTexture("/journey/valley.webp");
+export function Landscape({ rig, software }: Control & { software: boolean }) {
+  const maps = useRainMaps();
+  const sky = maps[2];
   sky.colorSpace = T.SRGBColorSpace;
   const horizon = useRef<T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>>(null!);
   const road = useRef<T.Mesh>(null!);
@@ -326,27 +329,25 @@ export function Landscape({ rig }: Control) {
     const p = rig.current.progress;
     const dusk = ease(0.605, 0.94, p);
     const photo = horizon.current;
-    photo.position.set(0, camera.position.y - 16, -138 + camera.position.z * 0.85);
+    photo.position.set(0, camera.position.y + 1, -138 + camera.position.z * 0.85);
     const h = Math.max(140, (144 * size.width) / size.height / 1.97, size.width < size.height ? 216 : 0);
-    photo.scale.set(h * 2.4, h * 2, 1);
-    sky.repeat.y = 2 - (size.width < size.height ? 0.57 : 0) * ease(0.405, 0.49, p) * (1 - ease(0.695, 0.762, p));
-    sky.offset.y = 0.5 - sky.repeat.y * 0.5;
-    photo.material.color.setRGB(1 - 0.36 * dusk, 1 - 0.56 * dusk, 1 - 0.69 * dusk);
+    photo.scale.set(h * 2.4, h * 1.16, 1);
+    photo.material.color.setRGB(1 - .39 * dusk, 1 - .55 * dusk, 1 - .65 * dusk);
     road.current.visible = p > 0.55;
-    if (scene.fog) scene.fog.color.setRGB(0.55 - 0.34 * dusk, 0.49 - 0.39 * dusk, 0.38 - 0.34 * dusk);
+    if (scene.fog) scene.fog.color.setRGB(0.29 - 0.16 * dusk, 0.39 - 0.29 * dusk, 0.42 - 0.36 * dusk);
   });
   return (
     <>
-      <fog attach="fog" args={["#ede1cc", 19, 129]} />
+      <fog attach="fog" args={["#c0cfcf", 16, 158]} />
       <mesh ref={horizon} renderOrder={9}>
         <planeGeometry />
         <meshBasicMaterial map={sky} fog={false} toneMapped={false} />
       </mesh>
-      <Plantations rig={rig} />
+      <Kerala rig={rig} software={software} />
       <mesh ref={road} geometry={asphalt}>
         <meshStandardMaterial
           color="#474038"
-          roughness={0.94}
+          roughness={0.78}
           onBeforeCompile={(shader) => {
             shader.vertexShader =
               "varying vec2 pavement;\n" +
@@ -361,6 +362,7 @@ export function Landscape({ rig }: Control) {
    diffuseColor.rgb*=.68+.4*fract(sin(dot(floor(pavement*vec2(900.,4500.)),vec2(15.258,65.94)))*43647.);
  `,
               );
+            wetPaving(shader, maps, "1.0");
           }}
           side={T.DoubleSide}
         />

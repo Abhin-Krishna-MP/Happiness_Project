@@ -1103,3 +1103,161 @@
 }
 
 
+
+/* Keep the moving 3D aisle clear to the right of the title. */
+.gj-stage[data-chapter="events"] .gj-grade::before {
+  background: radial-gradient(ellipse 15% 16% at 14% 6%, #fffdf6ed 8%, #fff6dfad 45%, transparent),
+              linear-gradient(0deg,#0918015e,transparent 28%);
+}
+.gj-stage[data-chapter="events"] .gj-grade::after {
+  mask-image: none;
+  background: radial-gradient(ellipse 39% 31% at 14% 44%, #031e10fa 22%, #032312ed 52%, #0727119e 77%, transparent);
+}
+.gj-stage[data-chapter="events"] {
+  --venue-serif: "Cormorant Garamond Variable", Georgia, serif;
+  --venue-sans: "Manrope Variable", sans-serif;
+  --venue-unit: min(1vw, 1.65svh);
+}
+.gj-stage[data-chapter="events"] .gj-copy {
+  color: white;
+  top: 48.5%;
+  left: 5.9%;
+  width: 49%;
+  text-shadow: 0 2px 6px #09220b66;
+}
+.gj-stage[data-chapter="events"] .gj-kicker {
+  display: flex;
+  align-items: center;
+  gap: 1.35vw;
+  font: 500 clamp(.85rem, 1.53vw, 2.25rem)/1.2 var(--venue-serif);
+  color: #efd08a;
+  letter-spacing: .09em;
+}
+.gj-stage[data-chapter="events"] .gj-kicker::before,
+.gj-stage[data-chapter="events"] .gj-kicker::after {
+  content: "";
+  width: 3.8vw;
+  height: 1px;
+  background: #e3c475;
+}
+.gj-stage[data-chapter="events"] h1 {
+  font: 500 calc(8.15 * var(--venue-unit))/.86 var(--venue-serif);
+  letter-spacing: -.046em;
+  margin: .85vw 0 0;
+}
+.gj-stage[data-chapter="events"] h1 span {
+  padding: 0 0 .08em;
+  white-space: nowrap;
+  clip-path: inset(-.15em -.12em var(--gj-clip, 0%) -.1em);
+}
+.gj-stage[data-chapter="events"] h1 span:last-child {
+  position: relative;
+  width: fit-content;
+  color: #ebc476;
+  font-style: italic;
+  font-size: .91em;
+  letter-spacing: -.032em;
+  margin-top: -.1em;
+  padding-bottom: .22em;
+}
+.gj-stage[data-chapter="events"] h1 span:last-child::after {
+  content: "";
+  position: absolute;
+  bottom: .022em;
+  width: 31%;
+  right: 6%;
+  height: .075em;
+  border-radius: 100% 0 100% 0;
+  background: #eac775;
+  transform: rotate(5deg);
+}
+.gj-stage[data-chapter="events"] .gj-description {
+  font: italic 500 clamp(1rem, 1.77vw, 2.7rem)/1.25 var(--venue-serif);
+  letter-spacing: -.025em;
+  max-width: none;
+  margin: .83vw 0 0;
+}
+.gj-stage[data-chapter="events"] .gj-actions { margin-top: min(3vw,4.8svh); }
+.gj-stage[data-chapter="events"] .gj-actions::before,
+.gj-stage[data-chapter="events"] .gj-rail-track { display: none; }
+.gj-stage[data-chapter="events"] .gj-button,
+.gj-stage[data-chapter="events"] .gj-top-nav button { font-family: var(--venue-sans); font-weight: 600; }
+.gj-stage[data-chapter="events"] .gj-actions .gj-button {
+  font-size: clamp(.96rem, 1.36vw, 1.85rem);
+  border: 1.5px solid #ffe287;
+  gap: 1.2vw;
+  padding: 0 2.05vw;
+  min-height: clamp(46px, 4.05vw, 92px);
+  background: #0f2c14bf;
+  box-shadow: 0 0 12px #ffcf508a, inset -3px 0 9px #ecc25f4f;
+}
+.gj-stage[data-chapter="events"] .gj-enquire {
+  background: linear-gradient(#37512a, #183d20);
+  box-shadow: 0 5px 15px #341f1670, inset 0 1px 1px #f2ce82;
+}
+.gj-stage[data-chapter="events"] .gj-top-nav {
+  background: #fff6e4f5;
+  box-shadow: 0 6px 18px #281b1161;
+}
+.gj-stage[data-chapter="events"] .gj-bottom-pill {
+  background: linear-gradient(100deg,#0d2412e0,#283310c2);
+  border: 1px solid #ffdb71;
+  box-shadow: 0 4px 14px #10150688, inset 0 0 8px #ffe0754d;
+}
+.gj-stage[data-chapter="events"] .gj-rail { grid-template-columns: repeat(3,1fr); }
+.gj-stage[data-chapter="events"] .gj-rail-seg { justify-content: center; }
+.gj-stage[data-chapter="events"] .gj-motion {
+  border-color: #fffce9;
+  border-width: 3px;
+  box-shadow: 0 0 9px #ffcd47, inset 0 0 9px #ffc444;
+}
+.gj-stage[data-chapter="events"] .gj-rail-num {
+  border: 1px solid #f9f2dca8;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+  color: transparent;
+  background: radial-gradient(circle, #fff8d2aa 12%, transparent 18%);
+}
+.gj-stage[data-chapter="events"] .gj-rail-seg button[aria-current] .gj-rail-num {
+  background: none;
+  opacity: 1;
+  border: 3px solid #ffda64;
+  box-shadow: inset 0 0 5px #ffd64b, 0 0 10px #ffd44a;
+}
+.gj-stage[data-chapter="events"] .gj-rail-seg button .gj-rail-label {
+  color: white;
+  font-family: var(--venue-sans);
+  font-weight: 500;
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 940px) and (min-height: 590px) {
+  .gj-stage[data-chapter="events"] .gj-header { padding: 3.15svh 5.4vw 0; align-items: start; }
+  .gj-stage[data-chapter="events"] .gj-brand img { width: min(15.6vw,24svh); }
+  .gj-stage[data-chapter="events"] .gj-top-nav { height: clamp(52px,3.95vw,76px); padding-inline: .85vw; }
+  .gj-stage[data-chapter="events"] .gj-top-nav button { font-size: 1.22vw; min-height: 3vw; }
+  .gj-stage[data-chapter="events"] .gj-enquire { margin-top: .25vw; font-size: 1.23vw; min-height: 3.5vw; }
+  .gj-stage[data-chapter="events"] .gj-bottom { bottom: 4svh; }
+  .gj-stage[data-chapter="events"] .gj-bottom-pill { width: 52vw; min-height: 5.1vw; }
+  .gj-stage[data-chapter="events"] .gj-rail-sep { height: 2.7vw; }
+  .gj-stage[data-chapter="events"] .gj-rail-label { font-size: 1.15vw; margin-top: .3vw; }
+  .gj-stage[data-chapter="events"] .gj-motion { width: 3.83vw; height: 3.83vw; }
+  .gj-stage[data-chapter="events"] .gj-float-stack { right: 1.2vw; bottom: 4svh; gap: .7vw; }
+  .gj-stage[data-chapter="events"] .gj-float-btn { width: 3.86vw; height: 3.86vw; background: white; }
+}
+@media (max-aspect-ratio: 3/4) {
+  .gj-stage[data-chapter="events"] .gj-grade::after {
+    background:
+      linear-gradient(180deg,#fff5dd8c,transparent 14%,#062214cf 21%,#062214d4 34%,transparent 53%),
+      linear-gradient(0deg,#041c0e95,transparent 25%);
+  }
+  .gj-stage[data-chapter="events"] .gj-copy { top: max(142px,18svh); width: 92%; left: 4%; }
+  .gj-stage[data-chapter="events"] .gj-kicker { justify-content: center; gap: 3vw; font-size: clamp(.76rem, 2.7vw,1.3rem); }
+  .gj-stage[data-chapter="events"] .gj-kicker::before,
+  .gj-stage[data-chapter="events"] .gj-kicker::after { width: 10vw; }
+  .gj-stage[data-chapter="events"] h1 { font-size: min(15.3vw,7.5svh); margin-top: .55rem; }
+  .gj-stage[data-chapter="events"] h1 span:last-child { margin-inline: auto; }
+  .gj-stage[data-chapter="events"] .gj-description { max-width: 20em; margin: .33rem auto; font-size: clamp(1rem, 4vw,1.45rem); }
+  .gj-stage[data-chapter="events"] .gj-actions { justify-content: center; margin-top: 1rem; }
+  .gj-stage[data-chapter="events"] .gj-actions .gj-button { padding: 0 1.4rem; gap: .9rem; background: #0b321be8; }
+  .gj-stage[data-chapter="events"] .gj-rail-num { font-size: .55rem; }
+}
