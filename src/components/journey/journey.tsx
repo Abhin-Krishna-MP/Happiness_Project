@@ -521,6 +521,18 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             </nav>
           </div>
         </div>
+        <div className="gj-preloader" data-done={ready || failed} aria-hidden="true">
+          <div className="gj-preloader-inner">
+            <div className="gj-preloader-halo" />
+            <div className="gj-preloader-logo">
+              <Logo variant="lockup" />
+            </div>
+            <div className="gj-preloader-bar">
+              <span />
+            </div>
+            <p className="gj-preloader-tag">Curated Journeys · Kerala &amp; Beyond</p>
+          </div>
+        </div>
       </div>
       <AssistantWidget hideTrigger />
       {panel && <ServicePanel request={panel} onClose={close} estimator={estimator} />}
