@@ -261,6 +261,8 @@ function Plantations({ rig }: Control) {
       [-3, 7, 11],
       [10, 4, 9],
       [-7, 14, 9],
+      [7.4, 12.5, 9.8],
+      [4.2, 11.5, 8.8],
       [6.4, 18.5, 9.6],
       [-6.8, 19.5, 9.2],
     ];
@@ -279,6 +281,7 @@ function Plantations({ rig }: Control) {
       new T.MeshBasicMaterial({ map: tree, alphaTest: 0.48, side: T.DoubleSide, fog: false, toneMapped: false }),
       data.length,
     );
+    mesh.frustumCulled = false;
     mesh.renderOrder = 4;
     mesh.material.onBeforeCompile = (shader) => {
       shader.uniforms.breeze = breeze;
@@ -346,8 +349,9 @@ export function Landscape({ rig, software }: Control & { software: boolean }) {
       <Kerala rig={rig} software={software} />
       <mesh ref={road} geometry={asphalt}>
         <meshStandardMaterial
-          color="#474038"
-          roughness={0.78}
+          color="#141517"
+          roughness={0.86}
+          envMapIntensity={0.22}
           onBeforeCompile={(shader) => {
             shader.vertexShader =
               "varying vec2 pavement;\n" +

@@ -36,10 +36,9 @@ export function textile() {
       const yaw = 1 - ease(0.135, 0.22, p);
       across.set(-axis.y * yaw + 1 - yaw, axis.x * yaw, 0);
       across.addScaledVector(axis, -axis.dot(across)).normalize();
-      across.lerp(ptAxis, 1 - hills).normalize();
+      across.lerp(ptAxis, (1 - hills) * ease(0.06, 0.14, p)).normalize();
       across.addScaledVector(axis, -axis.dot(across)).normalize();
-      const openTwist =
-        0.72 * sin(u * Math.PI * 2.5 - 0.35) + 0.22 * cos(u * Math.PI * 3.8 + 0.35);
+      const openTwist = 0.24 * sin(u * Math.PI * 2.0 - 0.3);
       const bank =
         mix(openTwist, 0.48 * sin(phase * 0.72 + 0.85) + 0.14 * cos(phase * 1.2), unroll) * (1 - hills) +
         hills * (0.35 * sin(phase) + 0.09 * cos(phase * 1.82)) * (1 - asphalt) * (1 - lift) +
@@ -48,7 +47,7 @@ export function textile() {
       normal.crossVectors(axis, across).normalize();
       // Sumptuous thick sculpted satin width tapering gracefully into the portal
       const openWidth =
-        0.43 + 0.14 * sin(u * Math.PI * 1.85) ** 2 + 0.06 * sin(u * Math.PI * 3.1);
+        0.38 + 0.08 * sin(u * Math.PI * 1.65) ** 2 + 0.03 * sin(u * Math.PI * 2.4);
       const tipTaper = 1 - Math.max(0, (u - 0.90) / 0.10) ** 2 * ease(0.01, 0.08, p) * (1 - hills) * 0.88;
       const portalWidth = (0.32 + 0.08 * sin(u * Math.PI * 2.0)) * tipTaper;
       const hem = mix(openWidth, portalWidth, unroll);
@@ -60,7 +59,7 @@ export function textile() {
         const hemRow = j === 0 || j === cols;
         const v = T.MathUtils.clamp(((j - 1) / (cols - 2)) * 2 - 1, -1, 1);
         const openPleat =
-          0.065 * sin(v * 6.8 + u * 4.5) + 0.035 * cos(v * 11.2 - u * 3.0) + 0.095 * v * v;
+          0.055 * v * v + 0.025 * sin(v * 3.0 + u * 2.4) + 0.012 * cos(v * 4.6 - u * 1.8);
         const journeyPleat =
           sin(v * 7.4 + phase * 0.68) * 0.035 + sin(phase + v * 2.6) * 0.06 + 0.13 * v * v;
         const pleat = mix(openPleat, journeyPleat, unroll);
@@ -110,10 +109,10 @@ export function clothMaterial(maps?: T.Texture[]) {
     float sideDistance=min(v,1.-v);
     float edge=1.-smoothstep(.002,.012,sideDistance);
     float stitch=1.-smoothstep(.0005,.0025,abs(sideDistance-.024));
-    float glint=pow(max(0.,sin(u*14.+v*.65)),5.);
-    float fold=0.13*sin(v*16.+u*3.5);
-    diffuseColor.rgb*=.64+.38*glint+.14*edge+.08*stitch+fold+.025*paving*grain;
-    vec3 tar=vec3(.031,.028,.024)+.024*grain;
+    float glint=pow(max(0.,sin(u*11.+v*1.1)),4.);
+    float fold=0.10*sin(v*4.2+u*2.6);
+    diffuseColor.rgb*=.62+.42*glint+.10*edge+.04*stitch+fold+.025*paving*grain;
+    vec3 tar=vec3(.012,.012,.014)+.012*grain;
     tar+=vec3(.77,.63,.36)*(1.-smoothstep(.004,.008,abs(sideDistance-.047)));
     tar+=vec3(.63,.54,.38)*(1.-smoothstep(.003,.006,abs(v-.5)))*step(.54,fract(weave.y*11.));
     diffuseColor.rgb=mix(diffuseColor.rgb,tar,paving*(1.-edge));

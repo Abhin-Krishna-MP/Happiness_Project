@@ -45,6 +45,13 @@ function forest(near: T.Group, low: T.Group, layout: string, atlas: T.Texture, c
   });
   const group = new T.Group();
   const placements: Record<string, RecordRow[]> = JSON.parse(layout);
+  if (placements.Coconut) {
+    placements.Coconut.push(
+      [5.5, -2.4, -9.5, 1.2, 1.06, 1.04, 1.02],
+      [7.8, -1.8, -15.0, 3.5, 1.15, 1.08, 0.98],
+      [10.0, -1.3, -20.5, 2.1, 1.12, 1.05, 0.95],
+    );
+  }
   const dummy = new T.Object3D();
   const batches = Object.entries(placements).map(([name, rows]) => {
     const [maxDistance, transition] = ranges[name];
@@ -76,9 +83,9 @@ function forest(near: T.Group, low: T.Group, layout: string, atlas: T.Texture, c
     }
     const high = batch(near, name);
     const far = transition ? batch(low, name + "Low") : null;
-    const items = rows.filter((_, i) => !software || (
+    const items = rows.filter((r, i) => r[2] <= -3.5 && (!software || (
       name === "Canopy" ? i % 5 === 0 : name === "Shrub" ? i % 3 === 0 : name === "Vine" || name === "Fern" ? i % 2 === 0 : true
-    )).map(([x, y, z, rotation, scale, stretch, value]) => {
+    ))).map(([x, y, z, rotation, scale, stretch, value]) => {
       dummy.position.set(x, y, z);
       dummy.rotation.y = rotation;
       dummy.scale.set(scale, scale * stretch, scale);
@@ -191,7 +198,7 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
   const verge = useMemo(() => ({value: 0}), []);
   const forestGroup = useMemo(() => new T.Group(), []);
   useFrame(() => {
-    forestGroup.visible = rig.current.progress > .078;
+    forestGroup.visible = true;
     verge.value = T.MathUtils.smoothstep(rig.current.progress, .37, .49);
     const dusk = T.MathUtils.smoothstep(rig.current.progress, .62, .94);
     backdrop.material.color.setRGB(1-.31*dusk, 1-.48*dusk, 1-.49*dusk);
