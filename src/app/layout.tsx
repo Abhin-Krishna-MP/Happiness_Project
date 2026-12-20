@@ -4,7 +4,7 @@ import { siteUrl } from "@/lib/utils";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: { default: "Happiness Projects — Kerala Tours, Fleet & Event Management, Thrissur", template: "%s · Happiness Projects" },
+  title: { default: "Happiness Project", template: "%s · Happiness Project" },
   description: "Curated Kerala and India tours, reliable Traveller, bus and Innova rentals, and complete event management — weddings, décor and Kerala Sadya catering — from Thrissur, Kerala.",
   icons: { icon: "/brand/favicon-48.png", apple: "/brand/apple-icon.png" },
   openGraph: { type: "website", siteName: "Happiness Projects", locale: "en_IN", images: ["/brand/logo-full-800.png"] },

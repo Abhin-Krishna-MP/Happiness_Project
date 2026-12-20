@@ -63,7 +63,7 @@ export const copy = [
   },
   {
     id: "closing",
-    label: "Happiness Projects",
+    label: "Happiness Project",
     lines: ["Make room for", "beautiful moments."],
     description: "",
     action: "Get in Touch",
