@@ -1,3 +1,5 @@
+export type HeroMotionVariant = "tours" | "vehicles" | "events";
+
 export type CubicPts = readonly [
   readonly [number, number],
   readonly [number, number],

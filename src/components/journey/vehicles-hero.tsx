@@ -39,6 +39,7 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
         const kickerSheen = root.querySelector<HTMLElement>(".gj-vh-kicker-sheen");
         const travelChars = root.querySelectorAll<HTMLElement>(".gj-vh-char");
         const travelSweep = root.querySelector<HTMLElement>(".gj-vh-travel-sweep");
+        const scriptWrap = root.querySelector<HTMLElement>(".gj-vh-script-wrap");
         const strokeText = root.querySelector<SVGTextElement>(".gj-vh-script-stroke");
         const depthText = root.querySelector<SVGTextElement>(".gj-vh-script-depth");
         const fillText = root.querySelector<SVGTextElement>(".gj-vh-script-fill");
@@ -57,15 +58,27 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // Animation A: VEHICLE BOOKING left & right lines draw + staggered letter reveal + subtle golden light sweep
+        // Motion 2 (Vehicles): Aerodynamic Y-Vane Carousel Swing & Torsional Blade Turn
         if (lines.length) {
-          tl.fromTo(lines, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.5 }, 0);
+          tl.fromTo(
+            lines,
+            { scaleX: 0, opacity: 0, z: -120, rotateY: 45, transformPerspective: 1100 },
+            { scaleX: 1, opacity: 1, z: 16, rotateY: 0, duration: 0.56 },
+            0,
+          );
         }
         if (kickerChars.length) {
           tl.fromTo(
             kickerChars,
-            { opacity: 0, x: -4 },
-            { opacity: 1, x: 0, duration: 0.38, stagger: 0.022 },
+            {
+              opacity: 0,
+              rotateY: -92,
+              z: -120,
+              x: 12,
+              transformPerspective: 1100,
+              transformOrigin: "left center",
+            },
+            { opacity: 1, rotateY: 0, z: 18, x: 0, duration: 0.48, stagger: 0.022 },
             0.06,
           );
         }
@@ -79,22 +92,39 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
           tl.to(kickerSheen, { opacity: 0, duration: 0.15 }, 0.95);
         }
 
-        // Animation B: "Travel" bottom-to-top staggered 3D character rise with blur-to-sharp + ivory finish
+        // "Travel": Characters pivot sharply out of edge-on Y-blades into 3D relief
         if (travelChars.length) {
           tl.fromTo(
             travelChars,
-            { opacity: 0, y: 24, rotateX: -30, z: -24, filter: "blur(6px)" },
+            { opacity: 0 },
+            { opacity: 1, duration: 0.22, stagger: 0.048, ease: "power2.out" },
+            0.08,
+          );
+          tl.fromTo(
+            travelChars,
             {
-              opacity: 1,
-              y: 0,
-              rotateX: 0,
-              z: 0,
+              x: 68,
+              z: -340,
+              rotateY: 96,
+              rotateZ: -7,
+              skewY: -4,
+              filter: "blur(5px)",
+              transformPerspective: 1050,
+              transformOrigin: "0% 50% -48px",
+            },
+            {
+              x: 0,
+              z: 38,
+              rotateY: 0,
+              rotateZ: 0,
+              skewY: 0,
               filter: "blur(0px)",
-              duration: 0.56,
-              stagger: 0.04,
+              duration: 0.84,
+              stagger: 0.048,
+              ease: "back.out(1.25)",
               clearProps: "filter",
             },
-            0.16,
+            0.08,
           );
         }
         if (travelSweep) {
@@ -102,9 +132,39 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
             travelSweep,
             { xPercent: -110, opacity: 0 },
             { xPercent: 180, opacity: 0.75, duration: 0.68, ease: "power2.inOut" },
-            0.54,
+            0.62,
           );
-          tl.to(travelSweep, { opacity: 0, duration: 0.2 }, 1.06);
+          tl.to(travelSweep, { opacity: 0, duration: 0.2 }, 1.12);
+        }
+
+        // "Beautifully.": Oblique wing turn from deep left Z-gate into golden sculptural relief
+        if (scriptWrap) {
+          tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 0.28);
+          tl.fromTo(
+            scriptWrap,
+            {
+              x: -54,
+              z: -340,
+              scale: 0.8,
+              rotateY: -56,
+              rotateZ: -4,
+              filter: "blur(4px)",
+              transformPerspective: 1050,
+              transformOrigin: "12% 55% -150px",
+            },
+            {
+              x: 0,
+              z: 54,
+              scale: 1,
+              rotateY: 0,
+              rotateZ: 0,
+              filter: "blur(0px)",
+              duration: 1.04,
+              ease: "power3.out",
+              clearProps: "filter",
+            },
+            0.28,
+          );
         }
 
         // Animation C: "Beautifully." calligraphy pen reveal -> metallic champagne-gold gradient -> sheen -> underline + travelling sparkle
@@ -220,7 +280,8 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
         <span className="gj-vh-travel" aria-label="Travel">
           {"Travel".split("").map((ch, idx) => (
             <span key={idx} className="gj-vh-char" aria-hidden="true">
-              {ch}
+              <span className="gj-3d-back">{ch}</span>
+              <span className="gj-3d-face">{ch}</span>
             </span>
           ))}
           <span className="gj-vh-travel-sweep" aria-hidden="true" />
@@ -262,14 +323,14 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
               </filter>
             </defs>
 
-            {/* Subtle 3D extrusion depth */}
+            {/* Deeper 3D extrusion bevel */}
             <text
               className="gj-vh-script-text gj-vh-script-depth"
               x="8"
               y="104"
-              dx="1.8"
-              dy="3.0"
-              fill="#281803"
+              dx="2.6"
+              dy="4.2"
+              fill="#221402"
               clipPath={`url(#gj-vh-write-clip-${uid})`}
             >
               Beautifully.
@@ -358,6 +419,7 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
       </h1>
 
       <HeroSupporting
+        variant="vehicles"
         pillars={["Ride", "Discover", "Arrive"]}
         lines={[
           [
@@ -375,7 +437,7 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
         descDelay={1.74}
       />
 
-      <GoldPillButton label="Find a Vehicle" paused={paused} delay={1.98} onClick={onAction} />
+      <GoldPillButton variant="vehicles" label="Find a Vehicle" paused={paused} delay={1.98} onClick={onAction} />
     </div>
   );
 }
