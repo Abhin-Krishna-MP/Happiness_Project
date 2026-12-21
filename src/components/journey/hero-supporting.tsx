@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
+import type { HeroMotionVariant } from "./hero-shared";
 
 export type DescriptionSegment = {
   text: string;
@@ -9,6 +10,7 @@ export type DescriptionSegment = {
 };
 
 type HeroSupportingProps = {
+  variant: HeroMotionVariant;
   pillars: readonly [string, string, string];
   lines: readonly (readonly DescriptionSegment[])[];
   paused: boolean;
@@ -16,8 +18,83 @@ type HeroSupportingProps = {
   descDelay: number;
 };
 
-/** Shared luxury supporting tagline and 2-line highlighted description with coordinated GSAP reveals. */
-export function HeroSupporting({ pillars, lines, paused, taglineDelay, descDelay }: HeroSupportingProps) {
+const PILLAR_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
+  tours: {
+    opacity: 0,
+    z: -190,
+    scale: 0.78,
+    rotateX: 28,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 50% -40px",
+  },
+  vehicles: {
+    opacity: 0,
+    x: 26,
+    z: -140,
+    rotateY: 76,
+    filter: "blur(3px)",
+    transformPerspective: 1100,
+    transformOrigin: "left center",
+  },
+  events: {
+    opacity: 0,
+    y: -16,
+    z: -165,
+    rotateX: -62,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 100% -24px",
+  },
+};
+
+const PILLAR_STAGGER: Record<HeroMotionVariant, gsap.StaggerVars | number> = {
+  tours: { each: 0.022, from: "center" },
+  vehicles: 0.018,
+  events: { each: 0.02, from: "edges" },
+};
+
+const DESC_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
+  tours: {
+    opacity: 0,
+    y: 12,
+    z: -170,
+    scale: 0.9,
+    rotateX: 22,
+    filter: "blur(5px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 50% -50px",
+  },
+  vehicles: {
+    opacity: 0,
+    x: 34,
+    z: -150,
+    rotateY: -22,
+    rotateZ: -1.5,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "left center",
+  },
+  events: {
+    opacity: 0,
+    y: -14,
+    z: -145,
+    rotateX: -36,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 0% -30px",
+  },
+};
+
+/** Shared luxury supporting tagline and 2-line highlighted description with chapter-distinct 3D depth reveals. */
+export function HeroSupporting({
+  variant,
+  pillars,
+  lines,
+  paused,
+  taglineDelay,
+  descDelay,
+}: HeroSupportingProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,33 +114,70 @@ export function HeroSupporting({ pillars, lines, paused, taglineDelay, descDelay
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // Staggered letter animation for uppercase tagline
+        // 3D depth entrance for uppercase pillars tailored to chapter motion
         if (chars.length) {
           tl.fromTo(
             chars,
-            { opacity: 0, y: 7 },
-            { opacity: 1, y: 0, duration: 0.36, stagger: 0.015 },
+            PILLAR_FROM_STATE[variant],
+            {
+              opacity: 1,
+              x: 0,
+              y: 0,
+              z: 20,
+              scale: 1,
+              rotateX: 0,
+              rotateY: 0,
+              filter: "blur(0px)",
+              duration: 0.48,
+              stagger: PILLAR_STAGGER[variant],
+              clearProps: "filter",
+            },
             taglineDelay,
           );
         }
 
-        // Smooth upward fade-in for description
+        // 3D screen-depth reveal for description
         if (desc) {
-          tl.fromTo(desc, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.54 }, descDelay);
+          tl.fromTo(
+            desc,
+            DESC_FROM_STATE[variant],
+            {
+              opacity: 1,
+              x: 0,
+              y: 0,
+              z: 22,
+              scale: 1,
+              rotateX: 0,
+              rotateY: 0,
+              rotateZ: 0,
+              filter: "blur(0px)",
+              duration: 0.62,
+              clearProps: "filter",
+            },
+            descDelay,
+          );
         }
 
-        // Highlighted words settle slightly after surrounding text + single subtle golden light sweep
+        // Highlighted words emerge forward slightly after body copy + single warm golden light gleam
         if (highlights.length) {
           tl.fromTo(
             highlights,
-            { opacity: 0.28, y: 4 },
-            { opacity: 1, y: 0, duration: 0.48, stagger: 0.12 },
+            { opacity: 0.35, z: -24, scale: 0.94, transformPerspective: 1100 },
+            { opacity: 1, z: 12, scale: 1, duration: 0.5, stagger: 0.12 },
             descDelay + 0.18,
           );
           tl.fromTo(
             highlights,
-            { backgroundPosition: "160% 50%" },
-            { backgroundPosition: "0% 50%", duration: 1.05, stagger: 0.16, ease: "power2.inOut" },
+            { filter: "brightness(1)" },
+            {
+              filter: "brightness(1.36)",
+              duration: 0.42,
+              repeat: 1,
+              yoyo: true,
+              stagger: 0.16,
+              ease: "sine.inOut",
+              clearProps: "filter",
+            },
             descDelay + 0.34,
           );
         }
@@ -84,7 +198,7 @@ export function HeroSupporting({ pillars, lines, paused, taglineDelay, descDelay
       cancelled = true;
       ctx?.revert();
     };
-  }, [descDelay, paused, taglineDelay]);
+  }, [descDelay, paused, taglineDelay, variant]);
 
   return (
     <div ref={rootRef} className="gj-sup">

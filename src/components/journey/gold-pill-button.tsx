@@ -3,19 +3,54 @@
 import { useEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { gsap } from "gsap";
+import type { HeroMotionVariant } from "./hero-shared";
 
 type GoldPillButtonProps = {
   label: string;
   paused: boolean;
+  variant?: HeroMotionVariant;
   delay?: number;
   animateEntrance?: boolean;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
-/** Pill CTA button with an animated SVG golden border draw and travelling rim light reflection. */
+const CTA_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
+  tours: {
+    opacity: 0,
+    z: -190,
+    scale: 0.78,
+    rotateX: 28,
+    filter: "blur(5px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 50% -40px",
+  },
+  vehicles: {
+    opacity: 0,
+    x: -24,
+    z: -165,
+    scale: 0.88,
+    rotateY: -40,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "18% 50% -40px",
+  },
+  events: {
+    opacity: 0,
+    y: 22,
+    z: -175,
+    scale: 0.86,
+    rotateX: -38,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 100% -40px",
+  },
+};
+
+/** Pill CTA button with an animated SVG golden border draw, 3D Z-depth entrance, and rim sheen. */
 export function GoldPillButton({
   label,
   paused,
+  variant = "tours",
   delay = 0.2,
   animateEntrance = true,
   onClick,
@@ -69,7 +104,23 @@ export function GoldPillButton({
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
         if (animateEntrance) {
-          tl.fromTo(wrap, { opacity: 0, y: 10, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.48 }, delay);
+          tl.fromTo(
+            wrap,
+            CTA_FROM_STATE[variant],
+            {
+              opacity: 1,
+              x: 0,
+              y: 0,
+              z: 30,
+              scale: 1,
+              rotateX: 0,
+              rotateY: 0,
+              filter: "blur(0px)",
+              duration: 0.62,
+              clearProps: "filter",
+            },
+            delay,
+          );
         }
         tl.to(
           draw,
@@ -81,11 +132,11 @@ export function GoldPillButton({
               drawn = true;
             },
           },
-          delay + 0.06,
+          delay + 0.08,
         );
 
         if (!reduced && !paused) {
-          tl.fromTo(sheen, { opacity: 0 }, { opacity: 0.84, duration: 0.25 }, delay + 0.5);
+          tl.fromTo(sheen, { opacity: 0 }, { opacity: 0.84, duration: 0.25 }, delay + 0.52);
           tl.to(
             sheen,
             {
@@ -95,7 +146,7 @@ export function GoldPillButton({
               repeatDelay: 2.2,
               ease: "power1.inOut",
             },
-            delay + 0.54,
+            delay + 0.56,
           );
         }
 
@@ -118,7 +169,7 @@ export function GoldPillButton({
       ro.disconnect();
       ctx?.revert();
     };
-  }, [animateEntrance, delay, label, paused]);
+  }, [animateEntrance, delay, label, paused, variant]);
 
   return (
     <div ref={wrapRef} className="gj-actions gj-pill-wrap">

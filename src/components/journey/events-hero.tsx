@@ -41,6 +41,7 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
         const kickerSheen = root.querySelector<HTMLElement>(".gj-eh-kicker-sheen");
         const momentChars = root.querySelectorAll<HTMLElement>(".gj-eh-char");
         const momentSweep = root.querySelector<HTMLElement>(".gj-eh-moments-sweep");
+        const scriptWrap = root.querySelector<HTMLElement>(".gj-eh-script-wrap");
         const strokeText = root.querySelector<SVGTextElement>(".gj-eh-script-stroke");
         const depthText = root.querySelector<SVGTextElement>(".gj-eh-script-depth");
         const fillText = root.querySelector<SVGTextElement>(".gj-eh-script-fill");
@@ -65,18 +66,30 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // 0.0 - 0.6s: EVENT MANAGEMENT left & right horizontal gold lines + staggered letter reveal + spacing expansion + sheen
+        // Motion 3 (Events): Alternating Split-Prism Convergence & Overhead 3D Curtain Sweep
         if (lines.length) {
-          tl.fromTo(lines, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.42 }, 0);
+          tl.fromTo(
+            lines,
+            { scaleX: 0, opacity: 0, z: -120, rotateX: -60, transformPerspective: 1100 },
+            { scaleX: 1, opacity: 1, z: 16, rotateX: 0, duration: 0.46 },
+            0,
+          );
         }
         if (kickerWrap) {
-          tl.fromTo(kickerWrap, { letterSpacing: "0.18em" }, { letterSpacing: "0.28em", duration: 0.56 }, 0.04);
+          tl.fromTo(kickerWrap, { letterSpacing: "0.16em" }, { letterSpacing: "0.28em", duration: 0.62 }, 0.04);
         }
         if (kickerChars.length) {
           tl.fromTo(
             kickerChars,
-            { opacity: 0, y: 6 },
-            { opacity: 1, y: 0, duration: 0.34, stagger: 0.018 },
+            {
+              opacity: 0,
+              y: -14,
+              z: -110,
+              rotateX: 88,
+              transformPerspective: 1100,
+              transformOrigin: "50% 0% -30px",
+            },
+            { opacity: 1, y: 0, z: 18, rotateX: 0, duration: 0.44, stagger: { each: 0.02, from: "edges" } },
             0.04,
           );
         }
@@ -84,28 +97,45 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           tl.fromTo(
             kickerSheen,
             { xPercent: -120, opacity: 0 },
-            { xPercent: 220, opacity: 0.85, duration: 0.42, ease: "power2.inOut" },
-            0.22,
+            { xPercent: 220, opacity: 0.85, duration: 0.48, ease: "power2.inOut" },
+            0.28,
           );
-          tl.to(kickerSheen, { opacity: 0, duration: 0.14 }, 0.54);
+          tl.to(kickerSheen, { opacity: 0, duration: 0.14 }, 0.64);
         }
 
-        // 0.6 - 1.5s: "Moments" staggered character upward reveal with blur-to-sharp & 3D rotation + ivory sweep
+        // "Moments": Opposing prism planes fold together out from deep Z-space
         if (momentChars.length) {
           tl.fromTo(
             momentChars,
-            { opacity: 0, y: 24, rotateX: -28, z: -22, filter: "blur(6px)" },
+            { opacity: 0 },
+            { opacity: 1, duration: 0.22, stagger: { each: 0.045, from: "center" }, ease: "power2.out" },
+            0.1,
+          );
+          tl.fromTo(
+            momentChars,
             {
-              opacity: 1,
+              y: (i: number) => (i % 2 === 0 ? -32 : 32),
+              z: -360,
+              rotateX: (i: number) => (i % 2 === 0 ? -82 : 82),
+              rotateZ: (i: number) => (i % 2 === 0 ? -6 : 6),
+              scale: 0.62,
+              filter: "blur(5px)",
+              transformPerspective: 1100,
+              transformOrigin: "50% 50% -42px",
+            },
+            {
               y: 0,
+              z: 38,
               rotateX: 0,
-              z: 0,
+              rotateZ: 0,
+              scale: 1,
               filter: "blur(0px)",
-              duration: 0.62,
-              stagger: 0.042,
+              duration: 0.9,
+              stagger: { each: 0.045, from: "center" },
+              ease: "back.out(1.3)",
               clearProps: "filter",
             },
-            0.6,
+            0.1,
           );
         }
         if (momentSweep) {
@@ -113,54 +143,84 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
             momentSweep,
             { xPercent: -110, opacity: 0 },
             { xPercent: 185, opacity: 0.72, duration: 0.56, ease: "power2.inOut" },
-            1.02,
+            0.78,
           );
-          tl.to(momentSweep, { opacity: 0, duration: 0.18 }, 1.44);
+          tl.to(momentSweep, { opacity: 0, duration: 0.18 }, 1.18);
         }
 
-        // 1.4 - 3.2s: "made timeless." golden pen stroke draw -> progressive left-to-right metallic fill + 3D emboss -> reflection
+        // "Made Timeless.": Arched overhead 3D curtain descends cleanly forward into floating gold
+        if (scriptWrap) {
+          tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 0.36);
+          tl.fromTo(
+            scriptWrap,
+            {
+              y: -44,
+              z: -380,
+              scale: 0.8,
+              rotateX: -54,
+              rotateY: 22,
+              rotateZ: 3,
+              filter: "blur(4px)",
+              transformPerspective: 1100,
+              transformOrigin: "50% 18% -140px",
+            },
+            {
+              y: 0,
+              z: 56,
+              scale: 1,
+              rotateX: 0,
+              rotateY: 0,
+              rotateZ: 0,
+              filter: "blur(0px)",
+              duration: 1.06,
+              ease: "power3.out",
+              clearProps: "filter",
+            },
+            0.36,
+          );
+        }
         if (strokeText) {
           tl.fromTo(
             strokeText,
             { strokeDashoffset: 760, opacity: 0.96 },
-            { strokeDashoffset: 0, duration: 1.18, ease: "power2.inOut" },
-            1.4,
+            { strokeDashoffset: 0, duration: 1.08, ease: "power2.inOut" },
+            0.72,
           );
         }
         if (writeClipRect) {
           tl.fromTo(
             writeClipRect,
             { attr: { width: 0 } },
-            { attr: { width: 740 }, duration: 1.08, ease: "power2.inOut" },
-            1.65,
+            { attr: { width: 740 }, duration: 0.98, ease: "power2.inOut" },
+            0.9,
           );
         }
         if (fillText) {
-          tl.fromTo(fillText, { opacity: 0.18 }, { opacity: 1, duration: 0.62 }, 1.92);
+          tl.fromTo(fillText, { opacity: 0.18 }, { opacity: 1, duration: 0.58 }, 1.15);
         }
         if (depthText) {
-          tl.fromTo(depthText, { opacity: 0 }, { opacity: 0.88, duration: 0.58 }, 2.02);
+          tl.fromTo(depthText, { opacity: 0 }, { opacity: 0.9, duration: 0.56 }, 1.24);
         }
         if (strokeText) {
-          tl.to(strokeText, { opacity: 0.32, duration: 0.48 }, 2.42);
+          tl.to(strokeText, { opacity: 0.32, duration: 0.45 }, 1.56);
         }
         if (sheenGrad && sheenText) {
-          tl.fromTo(sheenText, { opacity: 0 }, { opacity: 0.9, duration: 0.18 }, 2.45);
+          tl.fromTo(sheenText, { opacity: 0 }, { opacity: 0.9, duration: 0.18 }, 1.58);
           tl.fromTo(
             sheenGrad,
             { attr: { x1: -220, x2: -40 } },
-            { attr: { x1: 680, x2: 860 }, duration: 0.75, ease: "power2.inOut" },
-            2.48,
+            { attr: { x1: 680, x2: 860 }, duration: 0.78, ease: "power2.inOut" },
+            1.6,
           );
-          tl.to(sheenText, { opacity: 0, duration: 0.22 }, 3.05);
+          tl.to(sheenText, { opacity: 0, duration: 0.22 }, 2.2);
         }
 
-        // 3.0 - 3.8s: Decorative golden underline + echo flourish draw + travelling sparkle + finishing flare
+        // Decorative golden underline + echo flourish draw + travelling sparkle + finishing flare
         if (underline) {
-          tl.to(underline, { strokeDashoffset: 0, duration: 0.72, ease: "power2.inOut" }, 3.0);
+          tl.to(underline, { strokeDashoffset: 0, duration: 0.78, ease: "power2.inOut" }, 1.72);
         }
         if (echoLine) {
-          tl.to(echoLine, { strokeDashoffset: 0, duration: 0.52, ease: "power2.out" }, 3.24);
+          tl.to(echoLine, { strokeDashoffset: 0, duration: 0.54, ease: "power2.out" }, 1.96);
         }
         if (sparkle && sparkleInner) {
           const travel = { t: 0.04 };
@@ -173,20 +233,20 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
             sparkleInner,
             { opacity: 0, scale: 0.35, transformOrigin: "center center" },
             { opacity: 1, scale: 1.08, duration: 0.18 },
-            3.0,
+            1.72,
           );
           tl.to(
             travel,
             {
               t: 0.68,
-              duration: 0.72,
+              duration: 0.78,
               ease: "power2.inOut",
               onUpdate: () => placeSparkle(travel.t),
             },
-            3.02,
+            1.74,
           );
-          tl.to(sparkleInner, { opacity: 1, scale: 1.24, duration: 0.18, ease: "back.out(2)" }, 3.7);
-          tl.to(sparkleInner, { opacity: 0.85, scale: 0.92, duration: 0.35, ease: "sine.out" }, 3.88);
+          tl.to(sparkleInner, { opacity: 1, scale: 1.24, duration: 0.18, ease: "back.out(2)" }, 2.48);
+          tl.to(sparkleInner, { opacity: 0.85, scale: 0.92, duration: 0.35, ease: "sine.out" }, 2.66);
         }
 
         if (reduced || paused) {
@@ -233,7 +293,8 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
         <span className="gj-eh-moments" aria-label="Moments">
           {"Moments".split("").map((ch, idx) => (
             <span key={idx} className="gj-eh-char" aria-hidden="true">
-              {ch}
+              <span className="gj-3d-back">{ch}</span>
+              <span className="gj-3d-face">{ch}</span>
             </span>
           ))}
           <span className="gj-eh-moments-sweep" aria-hidden="true" />
@@ -275,14 +336,14 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               </filter>
             </defs>
 
-            {/* Subtle 3D extrusion depth */}
+            {/* Deeper 3D extrusion bevel */}
             <text
               className="gj-eh-script-text gj-eh-script-depth"
               x="6"
               y="104"
-              dx="1.8"
-              dy="3.0"
-              fill="#281803"
+              dx="2.6"
+              dy="4.2"
+              fill="#221402"
               clipPath={`url(#gj-eh-write-clip-${uid})`}
             >
               Made Timeless.
@@ -381,6 +442,7 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
       </h1>
 
       <HeroSupporting
+        variant="events"
         pillars={["Celebrate", "Connect", "Cherish"]}
         lines={[
           [
@@ -394,12 +456,12 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           ],
         ]}
         paused={paused}
-        taglineDelay={3.48}
-        descDelay={3.72}
+        taglineDelay={2.02}
+        descDelay={2.26}
       />
 
-      {/* 4.3 - 5.0s: Plan an Event button scale/fade + SVG gold border draw + travelling reflection */}
-      <GoldPillButton label="Plan an Event" paused={paused} delay={4.3} onClick={onAction} />
+      {/* Plan an Event 3D emergence + SVG gold border draw + travelling reflection */}
+      <GoldPillButton variant="events" label="Plan an Event" paused={paused} delay={2.56} onClick={onAction} />
     </div>
   );
 }

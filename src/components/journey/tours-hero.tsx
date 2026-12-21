@@ -35,6 +35,7 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
       const lines = root.querySelectorAll<HTMLElement>(".gj-th-line");
       const kicker = root.querySelector<HTMLElement>(".gj-th-kicker-text");
       const chars = root.querySelectorAll<HTMLElement>(".gj-th-char");
+      const scriptWrap = root.querySelector<HTMLElement>(".gj-th-script-wrap");
       const strokeText = root.querySelector<SVGTextElement>(".gj-th-script-stroke");
       const depthText = root.querySelector<SVGTextElement>(".gj-th-script-depth");
       const fillText = root.querySelector<SVGTextElement>(".gj-th-script-fill");
@@ -55,32 +56,105 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
         defaults: { ease: "power3.out" },
       });
 
-      // Animation 1: TOUR PACKAGES kicker + symmetric left & right gold rules + tracking settle
-      if (lines.length) tl.fromTo(lines, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.5 }, 0);
+      // Motion 1 (Tours): Z-Horizon Screen Breakout & Forward Floor-Hinge Unfold
+      if (lines.length) {
+        tl.fromTo(
+          lines,
+          { scaleX: 0, z: -200, opacity: 0, transformPerspective: 1100 },
+          { scaleX: 1, z: 16, opacity: 1, duration: 0.56 },
+          0,
+        );
+      }
       if (kicker) {
         tl.fromTo(
           kicker,
-          { opacity: 0, letterSpacing: "0.42em", x: -6 },
-          { opacity: 1, letterSpacing: "0.28em", x: 0, duration: 0.6 },
+          {
+            opacity: 0,
+            z: -220,
+            scale: 0.72,
+            letterSpacing: "0.48em",
+            filter: "blur(5px)",
+            transformPerspective: 1100,
+          },
+          {
+            opacity: 1,
+            z: 18,
+            scale: 1,
+            letterSpacing: "0.28em",
+            filter: "blur(0px)",
+            duration: 0.65,
+            clearProps: "filter",
+          },
           0.04,
         );
       }
 
-      // Animation 2: "Plan Your" staggered 3D character rise with blur-to-sharp
+      // "Plan Your": Dramatic radial Z-tunnel surge coming forward out of screen depth
       if (chars.length) {
+        const mid = (chars.length - 1) / 2;
         tl.fromTo(
           chars,
-          { opacity: 0, y: 18, rotateX: -28, filter: "blur(5px)" },
+          { opacity: 0 },
+          { opacity: 1, duration: 0.14, stagger: { each: 0.036, from: "center" }, ease: "power2.out" },
+          0.06,
+        );
+        tl.fromTo(
+          chars,
           {
-            opacity: 1,
+            z: -360,
+            x: (i: number) => (mid - i) * 22,
+            y: 14,
+            scale: 0.58,
+            rotateX: 30,
+            rotateY: (i: number) => (i - mid) * 20,
+            filter: "blur(3px)",
+            transformPerspective: 1000,
+            transformOrigin: "50% 50% -40px",
+          },
+          {
+            z: 36,
+            x: 0,
             y: 0,
+            scale: 1,
             rotateX: 0,
+            rotateY: 0,
             filter: "blur(0px)",
-            duration: 0.52,
-            stagger: 0.032,
+            duration: 0.86,
+            stagger: { each: 0.036, from: "center" },
+            ease: "back.out(1.45)",
             clearProps: "filter",
           },
-          0.14,
+          0.06,
+        );
+      }
+
+      // "Perfect Getaway": Floor-hinged 3D stage rising straight forward out of screen glass
+      if (scriptWrap) {
+        tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 0.18);
+        tl.fromTo(
+          scriptWrap,
+          {
+            z: -320,
+            y: 30,
+            scale: 0.76,
+            rotateX: 68,
+            rotateY: -10,
+            filter: "blur(3px)",
+            transformPerspective: 1000,
+            transformOrigin: "50% 75% -120px",
+          },
+          {
+            z: 54,
+            y: 0,
+            scale: 1,
+            rotateX: 0,
+            rotateY: 0,
+            filter: "blur(0px)",
+            duration: 0.98,
+            ease: "power3.out",
+            clearProps: "filter",
+          },
+          0.18,
         );
       }
 
@@ -213,7 +287,8 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             <span key={word} className="gj-th-word" aria-hidden="true">
               {word.split("").map((ch, cIdx) => (
                 <span key={`${wIdx}-${cIdx}`} className="gj-th-char">
-                  {ch}
+                  <span className="gj-3d-back">{ch}</span>
+                  <span className="gj-3d-face">{ch}</span>
                 </span>
               ))}
               {wIdx === 0 && "\u00A0"}
@@ -257,14 +332,14 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
               </filter>
             </defs>
 
-            {/* Subtle 3D extrusion depth */}
+            {/* Deeper 3D extrusion bevel stack */}
             <text
               className="gj-th-script-text gj-th-script-depth"
               x="4"
               y="102"
-              dx="1.8"
-              dy="3"
-              fill="#2a1a03"
+              dx="2.6"
+              dy="4.2"
+              fill="#221402"
               clipPath={`url(#gj-th-write-clip-${uid})`}
             >
               Perfect Getaway
@@ -360,6 +435,7 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
       </h1>
 
       <HeroSupporting
+        variant="tours"
         pillars={["Travel", "Explore", "Unwind"]}
         lines={[
           [
@@ -377,7 +453,7 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
         descDelay={1.58}
       />
 
-      <GoldPillButton label="Explore Tours" paused={paused} delay={1.82} onClick={onAction} />
+      <GoldPillButton variant="tours" label="Explore Tours" paused={paused} delay={1.82} onClick={onAction} />
     </div>
   );
 }
