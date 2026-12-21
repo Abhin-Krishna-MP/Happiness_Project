@@ -326,17 +326,26 @@ export function Landscape({ rig, software }: Control & { software: boolean }) {
   const sky = maps[2];
   sky.colorSpace = T.SRGBColorSpace;
   const horizon = useRef<T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>>(null!);
-  const road = useRef<T.Mesh>(null!);
+  const road = useRef<T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>(null!);
   const asphalt = useMemo(pave, []);
   useFrame(({ camera, size, scene }) => {
     const p = rig.current.progress;
     const dusk = ease(0.605, 0.94, p);
+    const roadShow = ease(0.365, 0.455, p);
     const photo = horizon.current;
     photo.position.set(0, camera.position.y + 1, -138 + camera.position.z * 0.85);
     const h = Math.max(140, (144 * size.width) / size.height / 1.97, size.width < size.height ? 216 : 0);
     photo.scale.set(h * 2.4, h * 1.16, 1);
     photo.material.color.setRGB(1 - .39 * dusk, 1 - .55 * dusk, 1 - .65 * dusk);
-    road.current.visible = p > 0.55;
+    road.current.visible = roadShow > 0.002;
+    const roadMat = road.current.material;
+    roadMat.opacity = roadShow;
+    const fading = roadShow < 0.999;
+    if (roadMat.transparent !== fading) {
+      roadMat.transparent = fading;
+      roadMat.depthWrite = !fading;
+      roadMat.needsUpdate = true;
+    }
     if (scene.fog) scene.fog.color.setRGB(0.29 - 0.16 * dusk, 0.39 - 0.29 * dusk, 0.42 - 0.36 * dusk);
   });
   return (
@@ -363,6 +372,7 @@ export function Landscape({ rig, software }: Control & { software: boolean }) {
                 `
    #include <color_fragment>
    diffuseColor.rgb+=vec3(.43,.31,.18)*(1.-smoothstep(.003,.007,abs(abs(pavement.x-.5)-.454)));
+   diffuseColor.rgb+=vec3(.55,.47,.33)*(1.-smoothstep(.003,.006,abs(pavement.x-.5)))*step(.54,fract(pavement.y*11.));
    diffuseColor.rgb*=.68+.4*fract(sin(dot(floor(pavement*vec2(900.,4500.)),vec2(15.258,65.94)))*43647.);
  `,
               );

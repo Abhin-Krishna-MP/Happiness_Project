@@ -65,20 +65,20 @@ export function cameraPose(p: number, aspect: number) {
 //   [13..22] unspools smoothly behind the upper-right arch shoulder and glides straight through the open vault into Munnar
 const railCurve = new CatmullRomCurve3(
   [
-    [1.48, 3.04, 2.18], // 0: tucked cleanly behind the left carved pilaster below the capital
-    [0.92, 2.86, 2.48], // 1: emerges cleanly left of pillar
-    [0.24, 2.40, 2.98], // 2: outer-left upper bend (turns smoothly around into sharp silk fold)
-    [0.22, 1.66, 3.58], // 3: far-left fold edge descending forward
-    [1.14, 1.24, 4.02], // 4: crisp silk sweep crossing in front of left pillar
-    [2.18, 0.96, 4.22], // 5: twisting smoothly into the lower U-cup
-    [3.52, 0.58, 4.22], // 6: sleek rounded U-bottom center right above progress bar
-    [4.46, 0.96, 4.14], // 7: curving diagonally up-right past inner opening
-    [5.28, 1.76, 4.02], // 8: ascending diagonally across right pillar
-    [6.28, 2.74, 3.84], // 9: lush wide billowing band crossing right pillar
-    [7.22, 3.74, 3.44], // 10: dramatic far-right outer sweep
-    [7.28, 4.58, 2.94], // 11: crisp 3D fold apex on far right (ribbon turns over behind itself)
-    [6.54, 5.26, 2.48], // 12: tucked dark-amber upper fold sweeping back left
-    [5.38, 5.20, 2.12], // 13: END of p = 0 wrap — tucked cleanly behind right arch shoulder & vines
+    [1.69, 3.10, 2.17], // 0: tucked cleanly behind left pilaster below capital
+    [1.01, 2.96, 2.56], // 1: emerges cleanly left of pilaster
+    [0.39, 2.52, 3.14], // 2: rounded left outer curve
+    [0.63, 1.82, 3.77], // 3: smooth lower-left curve turning forward
+    [1.51, 1.48, 4.20], // 4: broad diagonal across lower-left pilaster
+    [2.56, 1.02, 4.40], // 5: descending smoothly into foreground U-curve
+    [3.59, 0.82, 4.46], // 6: U-bottom apex cleanly above plinth base
+    [4.67, 1.22, 4.34], // 7: rising smoothly up-right clearing plinth & fern
+    [5.77, 2.20, 4.08], // 8: broad sweeping climb across right pilaster
+    [6.75, 3.28, 3.62], // 9: outer-right sweeping climb
+    [7.15, 4.12, 3.12], // 10: tall right outer crest
+    [6.93, 4.80, 2.66], // 11: graceful upper-right inward curl
+    [6.31, 5.03, 2.32], // 12: passing cleanly behind upper-right arch & hanging vines
+    [5.46, 4.96, 2.14], // 13: END of p = 0 wrap — tucked cleanly behind upper-right arch shoulder
     [4.55, 4.88, 1.88], // 14: sweeps behind upper vault edge into arch opening on scroll
     [3.76, 3.95, 1.98], // 15: enters the open barrel vault from above
     [3.61, 2.85, 1.75], // 16: dead-center clear glide through barrel vault
@@ -89,9 +89,14 @@ const railCurve = new CatmullRomCurve3(
     [1.85, -3.3, -23.0], // 21
     [3.1, -3.65, -31.0], // 22
   ].map((v) => new Vector3(...v)),
+  false,
+  "centripetal",
 );
 // Exact normalized arc-length fraction where control point 13 sits tucked behind the right arch shoulder
-const RAIL_OPEN_END = 0.274;
+export const RAIL_OPEN_END = (() => {
+  const lens = railCurve.getLengths(220);
+  return lens[130] / lens[220];
+})();
 const RAIL_EXIT_TAIL = 0.61; // keeps trailing end flowing smoothly into the arch opening at p = 0.19
 const RAIL_FRAME_SAMPLES = 256;
 const railFrames: Vector3[] = (() => {

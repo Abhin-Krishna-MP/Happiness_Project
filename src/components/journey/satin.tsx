@@ -21,17 +21,17 @@ export function Satin({ rig }: Control) {
     liquid.value = (1 - hills) * (1 - road);
     feed.value = p * 3 - clock.current * 0.012;
     mat.metalness = mix(mix(0.84, 0.62, unroll), 0.035, road);
-    mat.roughness = mix(mix(0.15, 0.30, unroll), 0.79, road);
+    mat.roughness = mix(mix(0.24, 0.30, unroll), 0.79, road);
     mat.color.setRGB(
       mix(0.88, 0.78, unroll) - 0.18 * lift,
       mix(0.46, 0.34, unroll) - 0.119 * lift,
       mix(0.024, 0.06, unroll),
     );
     mat.sheen = mix(0.22, 0.28, unroll) * (1 - road);
-    mat.clearcoat = mix(0.35, 0.0, unroll) * (1 - road);
+    mat.clearcoat = mix(0.22, 0.0, unroll) * (1 - road);
     mat.clearcoatRoughness = 0.18;
-    mat.envMapIntensity = mix(mix(0.90, 1.3, unroll), 0.22, road);
-    mat.anisotropy = 0.78 * (1 - road) + 0.001;
+    mat.envMapIntensity = mix(mix(0.96, 1.3, unroll), 0.22, road);
+    mat.anisotropy = mix(0.08, 0.78, unroll) * (1 - road) + 0.001;
   });
   return <mesh name="Continuous gold satin" geometry={geometry} material={mat} frustumCulled={false} />;
 }
