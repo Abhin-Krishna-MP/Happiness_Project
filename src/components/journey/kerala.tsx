@@ -67,6 +67,10 @@ function forest(near: T.Group, low: T.Group, layout: string, atlas: T.Texture, c
     shader.vertexShader = "uniform float breeze;\nattribute float flex;\n" + shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
+       vec3 site = (instanceMatrix * vec4(transformed, 1.)).xyz;
+       float canopy = smoothstep(-3., 6., site.y);
+       float gaps = sin(site.x * 1.7 + site.z) * sin(site.z * 2.1 - site.y);
+       vColor.rgb *= mix(vec3(.66,.77,.84),vec3(1.32,1.18,.95),clamp(canopy + gaps * .29,0.,1.));
        float phase = dot(instanceMatrix[3].xz,vec2(.63,.48)) + position.z*.61;
        transformed.xz += flex * vec2(sin(phase+breeze*1.13)+.28*sin(phase*2.2+breeze*2.73),
                                      .38*cos(phase+breeze*1.47));`,
@@ -77,13 +81,6 @@ function forest(near: T.Group, low: T.Group, layout: string, atlas: T.Texture, c
   });
   const group = new T.Group();
   const placements: Record<string, RecordRow[]> = JSON.parse(layout);
-  if (placements.Coconut) {
-    placements.Coconut.push(
-      [5.5, -2.4, -9.5, 1.2, 1.06, 1.04, 1.02],
-      [7.8, -1.8, -15.0, 3.5, 1.15, 1.08, 0.98],
-      [10.0, -1.3, -20.5, 2.1, 1.12, 1.05, 0.95],
-    );
-  }
   const dummy = new T.Object3D();
   const batches = Object.entries(placements).map(([name, rows]) => {
     const [maxDistance, transition] = ranges[name];
@@ -276,6 +273,7 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
           vertexColors side={T.DoubleSide}
           onBeforeCompile={(shader) => {
             shader.uniforms.verge = verge;
+            shader.uniforms.crown = { value: palms };
             shader.uniforms.meadow = { value: grass };
             shader.uniforms.blades = { value: blades };
             shader.uniforms.cliff = { value: cliff };
@@ -287,7 +285,7 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
             );
             shader.fragmentShader = `
               uniform float verge;
-              uniform sampler2D meadow, blades, cliff;
+              uniform sampler2D meadow, blades, cliff, crown;
               varying vec3 siteMeters;
             ` + shader.fragmentShader.replace(
               "#include <color_fragment>",
@@ -300,11 +298,25 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
                vec3 coarse = texture2D(blades,groundUV.yx*.43).rgb;
                float cover = smoothstep(.23,.76,vColor.r + (variation.g-.17)*.7);
                cover = mix(.97,cover,verge);
+               // A pair of uneven wheel tracks following the same bend as the road.
+               float bend = 1. + 2.65 * sin((-siteMeters.z - 54.) * .166);
+               float offset = abs(siteMeters.x - bend + .54 * (variation.r - .15) + .08 * sin(siteMeters.z * 1.1));
+               float track = 1. - smoothstep(.05, .55, abs(offset - .88) + tips.g * .85);
+               track *= 1. - smoothstep(.04,.21,coarse.g + .025 * sin(siteMeters.z));
+               cover *= 1. - (1. - verge) * (.5 * track + .15 * (1. - smoothstep(1., 2., offset)));
                vec3 soil = diffuseColor.rgb * vec3(.46,.39,.35);
                vec3 greens = mix(tips,coarse,.35) * vec3(.86,.92,.85);
                float slope = smoothstep(.16,.88,vColor.b + (variation.r-.15)*.51);
                vec3 surface = mix(mix(soil,greens,cover),ledge*1.16,slope);
-               diffuseColor.rgb = surface * (.24+.76*vColor.g) * (.82+1.19*variation.g);`,
+               // Project soft palm silhouettes in metres, so the patches of sunlight
+               // stay on the ground when the camera travels through the canopy.
+               vec2 spot = siteMeters.xz - siteMeters.y * vec2(.71, .86);
+               vec2 shadeUV = mat2(.76,.65,-.65,.76) * spot / vec2(11.,16.);
+               shadeUV = fract(shadeUV + variation.rg * .035);
+               vec2 border = min(shadeUV, 1. - shadeUV);
+               float shade = texture2D(crown,shadeUV,2.1).a * smoothstep(.0,.12,min(border.x,border.y));
+               vec3 light = mix(vec3(1.13,1.04,.9),vec3(.43,.53,.64),shade);
+               diffuseColor.rgb = surface * light * (.24+.76*vColor.g) * (.82+1.19*variation.g);`,
             );
           }}
         />

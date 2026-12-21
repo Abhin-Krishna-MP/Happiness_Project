@@ -18,3 +18,8 @@ understory, coconut and banana cutouts and asphalt scan-style texture are
 AI-generated representative artwork for this project.
 The web exports contain no BlenderKit or Peak&Tower models.
 The meadow detail and mossy bank maps are generated artwork as well.
+
+Aisle butterflies
+Body, legs, antennae and monarch wing maps adapted from the supplied butterfly_free.blend.
+Blue morpho wing map and resting poses adapted from the Animated Butterfly Pack
+by Travis Davids (Butterfly_Idle_1). Flight paths and wing motion are rendered in real time.

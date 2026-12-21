@@ -7,9 +7,11 @@ import { ground, roadCenter } from "./flight";
 import { ease } from "./timeline";
 import type { Control } from "./satin";
 import { Shade } from "./landscape";
+import { AisleButterflies } from "./butterflies";
 
 export function Coach({ rig }: Control) {
   const { scene } = useLoader(GLTFLoader, "/journey/zedone.glb");
+  const palms = useTexture("/journey/grove.webp");
   const pivot = useRef<T.Group>(null!);
   const heading = useRef<T.Group>(null!);
   const ledMats = useRef<T.MeshStandardMaterial[]>([]);
@@ -62,17 +64,35 @@ export function Coach({ rig }: Control) {
       roughness: 0.16,
       clearcoat: 0.85,
       clearcoatRoughness: 0.03,
-      emissive: "#f7f8fa",
-      emissiveIntensity: 0.24,
+      emissive: "#c8d4e1",
+      emissiveIntensity: 0.045,
       envMapIntensity: 1.8,
       side: T.DoubleSide,
     });
+    // Cooler bounce from wet pavement on the lower body panels.
+    paintWhite.onBeforeCompile = (shader) => {
+      shader.uniforms.palms = { value: palms };
+      shader.vertexShader = "varying vec3 site;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+         site = (modelMatrix * vec4(transformed,1.)).xyz;`,
+      );
+      shader.fragmentShader = "uniform sampler2D palms; varying vec3 site;\n" + shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         float roadHeight = site.y - (${ground.toFixed(1)});
+         vec2 shadeUV = fract((site.xz - roadHeight * vec2(.71,.86)) / vec2(10.,14.) + .52);
+         float shade = texture2D(palms,shadeUV,2.6).a * smoothstep(.0,.32,shadeUV.y);
+         diffuseColor.rgb *= mix(vec3(.32,.4,.48), vec3(1.), smoothstep(.04,1.55,roadHeight));
+         diffuseColor.rgb *= mix(vec3(1.),vec3(.59,.69,.76),shade);`,
+      );
+    };
     const realGlass = new T.MeshPhysicalMaterial({
       color: "#b8d6e6",
       map: glassTex,
       emissive: "#487f9a",
       emissiveMap: glassTex,
-      emissiveIntensity: 0.58,
+      emissiveIntensity: 0.09,
       metalness: 0.60,
       roughness: 0.03,
       clearcoat: 1.0,
@@ -81,7 +101,7 @@ export function Coach({ rig }: Control) {
       opacity: 0.82,
       ior: 1.52,
       reflectivity: 1.0,
-      envMapIntensity: 3.4,
+      envMapIntensity: 4.2,
       side: T.DoubleSide,
     });
     const chrome = new T.MeshStandardMaterial({
@@ -210,8 +230,47 @@ export function Coach({ rig }: Control) {
     const disposables: (T.Material | T.Texture)[] = [
       paintWhite, realGlass, chrome, rubber, tailRed, amber, headWhite, headAmber, strobeWhite, glossBlack, flareTex, glassTex,
     ];
+
+    // Mirror the single-sided +Z side-mirror assembly (Cube.026 main aerodynamic mirror + indicator,
+    // Cube.021 lower mirror pod, Cube.022 lower bracket) across the bus centerline (local z = -0.089)
+    // using exact model-space transforms so the left side carries a matching complete mirror.
+    model.updateMatrixWorld(true);
+    const modelInv = model.matrixWorld.clone().invert();
+    const mirrorPlane = new T.Group();
+    mirrorPlane.name = "LeftMirrorAssembly";
+    mirrorPlane.position.set(0, 0, -0.089);
+    mirrorPlane.scale.set(1, 1, -1);
+    const mirrorOffset = new T.Group();
+    mirrorOffset.position.set(0, 0, 0.089);
+    mirrorPlane.add(mirrorOffset);
+    let mirroredCount = 0;
+    for (const partName of ["Cube026", "Cube021", "Cube022"]) {
+      const srcNode = model.getObjectByName(partName) ?? model.getObjectByName(partName.replace(/(\d+)$/, ".$1"));
+      if (!srcNode) continue;
+      const rel = modelInv.clone().multiply(srcNode.matrixWorld);
+      const clone = srcNode.clone(true);
+      clone.name = `${partName}_Mirror`;
+      rel.decompose(clone.position, clone.quaternion, clone.scale);
+      clone.matrixAutoUpdate = true;
+      clone.traverse((child) => {
+        if (!(child instanceof T.Mesh)) return;
+        const cloneMat = (m: T.Material) => {
+          const c = m.clone();
+          c.side = T.DoubleSide;
+          disposables.push(c);
+          return c;
+        };
+        child.material = Array.isArray(child.material) ? child.material.map(cloneMat) : cloneMat(child.material);
+        child.castShadow = false;
+        child.receiveShadow = true;
+      });
+      mirrorOffset.add(clone);
+      mirroredCount++;
+    }
+    if (mirroredCount > 0) model.add(mirrorPlane);
+
     return { model, disposables, flareTex };
-  }, [scene]);
+  }, [scene, palms]);
 
   useEffect(() => () => disposables.forEach((d) => d.dispose()), [disposables]);
 
@@ -263,6 +322,7 @@ export function Coach({ rig }: Control) {
   return (
     <group ref={pivot}>
       <group ref={heading}>
+        <Shade x={-.55} y={.021} z={-.86} w={16} h={6} strength={.58} />
         <Shade x={0} y={0.026} z={0} w={14.2} h={4.8} strength={0.96} />
         <Shade x={0} y={0.03} z={0} w={12.4} h={3.2} strength={1} />
         <primitive object={model} position={[0, 0, 0.09]} />
@@ -326,10 +386,9 @@ function assembleGarden(source: T.Group, plan: ReceptionPlan, grass: T.Texture) 
     if (name === "Lawn") {
       // Unified seamless turf floor covering the entire event venue from tree line to tree line
       // (x in [-15, 21], d in [-2.5, 31.0]) with exact garden.py table shadows & warm lantern spill.
-      const material = new T.MeshBasicMaterial({
+      const material = new T.MeshLambertMaterial({
         vertexColors: true,
         side: T.DoubleSide,
-        toneMapped: false,
         map: grass,
         color: new T.Color(0.86, 0.94, 0.72),
       });
@@ -387,13 +446,15 @@ function assembleGarden(source: T.Group, plan: ReceptionPlan, grass: T.Texture) 
       lawnGeo.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
       lawnGeo.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
       lawnGeo.setIndex(idx);
+      lawnGeo.computeVertexNormals();
       const lawnMesh = new T.Mesh(lawnGeo, material);
+      lawnMesh.receiveShadow = true;
       lawnMesh.name = "Lawn";
       group.add(lawnMesh);
       continue;
     }
     const part = source.getObjectByName(name)?.getObjectByProperty("isMesh", true) as T.Mesh;
-    const shared = { vertexColors: true, side: T.DoubleSide, toneMapped: false };
+    const shared = { vertexColors: true, side: T.DoubleSide, toneMapped: name !== "Firelight" };
     const material = name === "Drapery" || name === "Firelight"
       ? new T.MeshBasicMaterial({ ...shared, color: name === "Firelight" ? new T.Color(2, 1.7, 1.7) : 0xffffff })
       : new T.MeshStandardMaterial({
@@ -402,6 +463,7 @@ function assembleGarden(source: T.Group, plan: ReceptionPlan, grass: T.Texture) 
       });
     const batch = new T.InstancedMesh(part.geometry, material, rows.length);
     batch.name = name;
+    batch.castShadow = batch.receiveShadow = name === "Banquet" || name === "Lantern";
     rows.forEach(([x, depth, height, angle, scale], i) => {
       transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
       transform.setPosition(x, height, -depth);
@@ -421,7 +483,7 @@ function assembleCenterpieces(source: T.Group, rows: PlacementRow[]) {
     Holder: () => new T.MeshStandardMaterial({
       color: "#e6b868",
       emissive: "#6e4b16",
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.10,
       metalness: 0.86,
       roughness: 0.24,
       envMapIntensity: 1.6,
@@ -430,7 +492,7 @@ function assembleCenterpieces(source: T.Group, rows: PlacementRow[]) {
     Wax: () => new T.MeshStandardMaterial({
       color: "#fbf5ea",
       emissive: "#ffdca6",
-      emissiveIntensity: 0.34,
+      emissiveIntensity: 0.12,
       roughness: 0.44,
       metalness: 0.0,
     }),
@@ -447,7 +509,7 @@ function assembleCenterpieces(source: T.Group, rows: PlacementRow[]) {
       roughness: 0.56,
       metalness: 0.02,
       emissive: "#ffe4c4",
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.08,
       color: new T.Color(1.26, 1.22, 1.14),
       side: T.DoubleSide,
     }),
@@ -456,7 +518,7 @@ function assembleCenterpieces(source: T.Group, rows: PlacementRow[]) {
       roughness: 0.58,
       metalness: 0.02,
       emissive: "#354b32",
-      emissiveIntensity: 0.30,
+      emissiveIntensity: 0.10,
       color: new T.Color(1.56, 1.66, 1.50),
       side: T.DoubleSide,
     }),
@@ -465,7 +527,7 @@ function assembleCenterpieces(source: T.Group, rows: PlacementRow[]) {
       roughness: 0.64,
       metalness: 0.02,
       emissive: "#283a1d",
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.08,
       color: new T.Color(1.36, 1.44, 1.28),
       side: T.DoubleSide,
     }),
@@ -517,12 +579,13 @@ function assembleChairs(source: T.Group, rows: PlacementRow[]) {
     roughness: 0.78,
     metalness: 0.0,
     emissive: "#ffefd6",
-    emissiveIntensity: 0.24,
+    emissiveIntensity: 0.08,
     color: new T.Color(1.15, 1.09, 1.00),
     side: T.DoubleSide,
   });
   const batch = new T.InstancedMesh(part.geometry, material, rows.length);
   batch.name = "Chairs";
+  batch.castShadow = batch.receiveShadow = true;
   rows.forEach(([x, depth, height, angle, scale], i) => {
     transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
     transform.setPosition(x, height, -depth);
@@ -587,7 +650,7 @@ function assembleStage(
       roughness: 0.65,
       metalness: 0.04,
       emissive: "#ffe9cc",
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.05,
       color: new T.Color(1.06, 1.02, 0.96),
       side: T.DoubleSide,
     }),
@@ -599,7 +662,7 @@ function assembleStage(
       roughness: 0.95,
       metalness: 0.0,
       emissive: "#dce8d6",
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.07,
       color: new T.Color(1.08, 1.12, 1.06),
       side: T.DoubleSide,
     }),
@@ -611,7 +674,7 @@ function assembleStage(
       roughness: 0.95,
       metalness: 0.0,
       emissive: "#f5ead6",
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.08,
       color: new T.Color(1.12, 1.09, 1.04),
       side: T.DoubleSide,
     }),
@@ -620,7 +683,7 @@ function assembleStage(
       vertexColors: false,
       color: "#601b25",
       emissive: "#380d14",
-      emissiveIntensity: 0.36,
+      emissiveIntensity: 0.12,
       roughness: 0.62,
       metalness: 0.04,
       side: T.DoubleSide,
@@ -628,7 +691,7 @@ function assembleStage(
     Gold: () => new T.MeshStandardMaterial({
       color: "#d4b77b",
       emissive: "#785820",
-      emissiveIntensity: 0.34,
+      emissiveIntensity: 0.12,
       metalness: 0.72,
       roughness: 0.22,
       envMapIntensity: 1.6,
@@ -639,7 +702,7 @@ function assembleStage(
       roughness: 0.52,
       metalness: 0.02,
       emissive: "#fff0d6",
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.10,
       color: new T.Color(1.16, 1.12, 1.06),
       side: T.DoubleSide,
     }),
@@ -647,7 +710,7 @@ function assembleStage(
     HeroArch: () => new T.MeshPhysicalMaterial({
       color: "#eec66a",
       emissive: "#9c6d1b",
-      emissiveIntensity: 0.38,
+      emissiveIntensity: 0.13,
       metalness: 0.90,
       roughness: 0.16,
       clearcoat: 0.65,
@@ -675,7 +738,7 @@ function assembleStage(
         map: tex.flowerWhite,
         color: new T.Color(1.12, 1.10, 1.06),
         emissive: "#fff0d6",
-        emissiveIntensity: 0.26,
+        emissiveIntensity: 0.09,
         roughness: 0.56,
         metalness: 0.0,
         side: T.DoubleSide,
@@ -684,7 +747,7 @@ function assembleStage(
         map: tex.flowerRose,
         color: new T.Color(1.08, 1.02, 1.04),
         emissive: "#c86c7a",
-        emissiveIntensity: 0.16,
+        emissiveIntensity: 0.05,
         roughness: 0.54,
         metalness: 0.0,
         side: T.DoubleSide,
@@ -694,7 +757,7 @@ function assembleStage(
         roughnessMap: tex.flowerLeafSpec,
         color: new T.Color(1.22, 1.28, 1.16),
         emissive: "#283c20",
-        emissiveIntensity: 0.22,
+        emissiveIntensity: 0.07,
         roughness: 0.72,
         metalness: 0.0,
         side: T.DoubleSide,
@@ -703,7 +766,7 @@ function assembleStage(
         map: tex.flowerStem,
         color: new T.Color(1.10, 1.08, 1.04),
         emissive: "#26211a",
-        emissiveIntensity: 0.14,
+        emissiveIntensity: 0.05,
         roughness: 0.76,
         metalness: 0.0,
         side: T.DoubleSide,
@@ -711,7 +774,7 @@ function assembleStage(
       Urn: () => new T.MeshStandardMaterial({
         color: "#f4efe6",
         emissive: "#ffe9cb",
-        emissiveIntensity: 0.18,
+        emissiveIntensity: 0.06,
         roughness: 0.42,
         metalness: 0.04,
         side: T.DoubleSide,
@@ -742,7 +805,7 @@ function assembleRedCarpet(albedo: T.Texture, normal: T.Texture, rough: T.Textur
   for (const map of [albedo, normal, rough]) {
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.anisotropy = 4;
-    map.repeat.set(2.8, 11.5);
+    map.repeat.set(4.5, 18.5);
     map.colorSpace = map === albedo ? T.SRGBColorSpace : T.NoColorSpace;
     map.needsUpdate = true;
   }
@@ -790,7 +853,7 @@ function assembleRedCarpet(albedo: T.Texture, normal: T.Texture, rough: T.Textur
   const mat = new T.MeshPhysicalMaterial({
     map: albedo,
     normalMap: normal,
-    normalScale: new T.Vector2(2.2, 2.2),
+    normalScale: new T.Vector2(.95, .95),
     roughnessMap: rough,
     roughness: 1.0,
     metalness: 0.0,
@@ -800,7 +863,7 @@ function assembleRedCarpet(albedo: T.Texture, normal: T.Texture, rough: T.Textur
     vertexColors: true,
     color: new T.Color(0.58, 0.16, 0.18),
     emissive: new T.Color("#220305"),
-    emissiveIntensity: 0.04,
+    emissiveIntensity: 0.01,
   });
   const mesh = new T.Mesh(geo, mat);
   mesh.name = "RedCarpet";
@@ -957,7 +1020,7 @@ function assembleCanopy(source: T.Group) {
       sheenColor: new T.Color("#ffe5bd"),
       sheenRoughness: 0.68,
       emissive: new T.Color("#ffcf91"),
-      emissiveIntensity: 0.42,
+      emissiveIntensity: 0.14,
       color: new T.Color(1.06, 1.00, 0.90),
       side: T.DoubleSide,
     }),
@@ -969,14 +1032,14 @@ function assembleCanopy(source: T.Group) {
       sheenColor: new T.Color("#ffdca6"),
       sheenRoughness: 0.60,
       emissive: new T.Color("#ffbe73"),
-      emissiveIntensity: 0.44,
+      emissiveIntensity: 0.15,
       color: new T.Color(1.08, 0.98, 0.85),
       side: T.DoubleSide,
     }),
     Metal_Frame: () => new T.MeshStandardMaterial({
       color: "#d4a64a",
       emissive: "#6b4714",
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.08,
       metalness: 0.86,
       roughness: 0.26,
       envMapIntensity: 1.5,
@@ -986,7 +1049,7 @@ function assembleCanopy(source: T.Group) {
       vertexColors: true,
       color: new T.Color(1.12, 1.02, 0.84),
       emissive: "#5e3e12",
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.08,
       metalness: 0.78,
       roughness: 0.28,
       envMapIntensity: 1.5,
@@ -1007,7 +1070,7 @@ function assembleCanopy(source: T.Group) {
       roughness: 0.68,
       metalness: 0.0,
       emissive: "#1f3213",
-      emissiveIntensity: 0.26,
+      emissiveIntensity: 0.09,
       color: new T.Color(1.18, 1.24, 1.08),
       side: T.DoubleSide,
     }),
@@ -1016,7 +1079,7 @@ function assembleCanopy(source: T.Group) {
       roughness: 0.52,
       metalness: 0.0,
       emissive: "#fff0d6",
-      emissiveIntensity: 0.34,
+      emissiveIntensity: 0.12,
       color: new T.Color(1.12, 1.08, 1.00),
       side: T.DoubleSide,
     }),
@@ -1035,10 +1098,9 @@ function assembleCanopy(source: T.Group) {
       reflectivity: 1.0,
       envMapIntensity: 3.0,
       emissive: new T.Color("#ffe7ba"),
-      emissiveIntensity: 0.58,
+      emissiveIntensity: 0.20,
       transparent: true,
       opacity: 0.92,
-      toneMapped: false,
     }),
   };
 
@@ -1082,7 +1144,7 @@ function assembleCanopy(source: T.Group) {
     const socketMat = new T.MeshStandardMaterial({
       color: "#c5943c",
       emissive: "#3b2407",
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.12,
       metalness: 0.90,
       roughness: 0.26,
       envMapIntensity: 1.5,
@@ -1260,7 +1322,7 @@ function assembleCanopy(source: T.Group) {
           float core = exp(-d * d * 42.0);
           float aura = 0.42 * exp(-d * 6.5);
           float star = (vKind > 1.5 ? 0.36 : 0.20) * (exp(-abs(q.x) * 26.0 - abs(q.y) * 5.0) + exp(-abs(q.y) * 26.0 - abs(q.x) * 5.0));
-          gl_FragColor = vec4(vCol, alpha * (core + aura + star) * 0.85);
+          gl_FragColor = vec4(vCol, alpha * (core + aura + star) * 0.22);
         }
       }`,
   });
@@ -1283,7 +1345,7 @@ function assembleFlowerPots(source: T.Group, rows: PlacementRow[]) {
       roughness: 0.42,
       metalness: 0.04,
       emissive: "#ffe9cc",
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.05,
       color: new T.Color(1.06, 1.03, 0.98),
       side: T.DoubleSide,
     }),
@@ -1292,7 +1354,7 @@ function assembleFlowerPots(source: T.Group, rows: PlacementRow[]) {
       roughness: 0.52,
       metalness: 0.0,
       emissive: "#fff2de",
-      emissiveIntensity: 0.28,
+      emissiveIntensity: 0.10,
       color: new T.Color(1.16, 1.13, 1.08),
       side: T.DoubleSide,
     }),
@@ -1301,7 +1363,7 @@ function assembleFlowerPots(source: T.Group, rows: PlacementRow[]) {
       roughness: 0.68,
       metalness: 0.0,
       emissive: "#223614",
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.07,
       color: new T.Color(1.22, 1.28, 1.10),
       side: T.DoubleSide,
     }),
@@ -1310,7 +1372,7 @@ function assembleFlowerPots(source: T.Group, rows: PlacementRow[]) {
       roughness: 0.78,
       metalness: 0.0,
       emissive: "#1f2e12",
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.05,
       color: new T.Color(1.10, 1.14, 1.00),
       side: T.DoubleSide,
     }),
@@ -1321,6 +1383,7 @@ function assembleFlowerPots(source: T.Group, rows: PlacementRow[]) {
     if (!part) continue;
     const batch = new T.InstancedMesh(part.geometry, createMaterial(), rows.length);
     batch.name = `FlowerPot_${name}`;
+    batch.castShadow = batch.receiveShadow = true;
     rows.forEach(([x, depth, height, angle, scale], i) => {
       transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
       transform.setPosition(x, height, -depth);
@@ -1345,7 +1408,7 @@ function assembleGrassLawn(source: T.Group, rows: [number, number, number, numbe
     roughness: 0.78,
     metalness: 0.0,
     emissive: "#233614",
-    emissiveIntensity: 0.24,
+    emissiveIntensity: 0.08,
     color: new T.Color(1.08, 1.14, 0.88),
     side: T.DoubleSide,
   });
@@ -1545,15 +1608,16 @@ export function Reception({ rig }: Control) {
       {centerpieces && <primitive object={centerpieces} />}
       {chairs && <primitive object={chairs} />}
       {flowerPots && <primitive object={flowerPots} />}
+      {plan.flowerPots && <AisleButterflies rig={rig} flowers={plan.flowerPots} />}
       {stage && <primitive object={stage} />}
-      <pointLight position={[1.75, 4.15, -13.0]} intensity={48} color="#ffd992" distance={22} />
-      <pointLight position={[1.75, 3.35, -13.0]} intensity={32} color="#ffcf7e" distance={16} />
-      <pointLight position={[-6.8, 4.25, -13.0]} intensity={26} color="#ffaf47" distance={15} />
-      <pointLight position={[10.4, 4.25, -13.0]} intensity={26} color="#ffaf47" distance={15} />
-      <pointLight position={[2.4, 3.6, -21.2]} intensity={38} color="#ffe4bc" distance={16} />
-      <pointLight position={[2.87, 2.1, -15.7]} intensity={29} color="#ffcf85" distance={8} />
-      <pointLight position={[3.91, 2.6, -7.56]} intensity={26} color="#ffdaab" distance={14} />
-      <pointLight position={[-2.3, 2.6, -10.5]} intensity={18} color="#ffce93" distance={12} />
+      <pointLight position={[1.75, 4.15, -13.0]} intensity={18} color="#ffd992" distance={22} />
+      <pointLight position={[1.75, 3.35, -13.0]} intensity={12} color="#ffcf7e" distance={16} />
+      <pointLight position={[-6.8, 4.25, -13.0]} intensity={10} color="#ffaf47" distance={15} />
+      <pointLight position={[10.4, 4.25, -13.0]} intensity={10} color="#ffaf47" distance={15} />
+      <pointLight position={[2.4, 3.6, -21.2]} intensity={14} color="#ffe4bc" distance={16} />
+      <pointLight position={[2.87, 2.1, -15.7]} intensity={11} color="#ffcf85" distance={8} />
+      <pointLight position={[3.91, 2.6, -7.56]} intensity={10} color="#ffdaab" distance={14} />
+      <pointLight position={[-2.3, 2.6, -10.5]} intensity={7} color="#ffce93" distance={12} />
       <points geometry={bulbs}>
         <shaderMaterial
           ref={lamps}
