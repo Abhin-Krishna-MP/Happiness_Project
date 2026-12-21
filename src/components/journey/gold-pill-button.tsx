@@ -15,9 +15,35 @@ type GoldPillButtonProps = {
 };
 
 const CTA_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
-  tours: { opacity: 0, y: 8 },
-  vehicles: { opacity: 0, x: -8 },
-  events: { opacity: 0, y: 8 },
+  tours: {
+    opacity: 0,
+    z: -190,
+    scale: 0.78,
+    rotateX: 28,
+    filter: "blur(5px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 50% -40px",
+  },
+  vehicles: {
+    opacity: 0,
+    x: -24,
+    z: -165,
+    scale: 0.88,
+    rotateY: -40,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "18% 50% -40px",
+  },
+  events: {
+    opacity: 0,
+    y: 22,
+    z: -175,
+    scale: 0.86,
+    rotateX: -38,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 100% -40px",
+  },
 };
 
 /** Pill CTA button with an animated SVG golden border draw, 3D Z-depth entrance, and rim sheen. */
@@ -89,11 +115,13 @@ export function GoldPillButton({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 0,
+              z: 30,
               scale: 1,
               rotateX: 0,
               rotateY: 0,
-              duration: 0.64,
+              filter: "blur(0px)",
+              duration: 0.62,
+              clearProps: "filter",
             },
             delay,
           );

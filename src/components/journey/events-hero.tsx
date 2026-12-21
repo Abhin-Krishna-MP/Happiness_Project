@@ -68,20 +68,32 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           echoLine.style.strokeDashoffset = `${echoLen}`;
         }
 
-        const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // Motion 3 (Events): Alternating Split-Prism Convergence at exact 1:1 size (no scale/z jump)
+        // Motion 3 (Events): Alternating Split-Prism Convergence & Overhead 3D Curtain Sweep
         if (lines.length) {
-          tl.fromTo(lines, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.46 }, 0);
+          tl.fromTo(
+            lines,
+            { scaleX: 0, opacity: 0, z: -120, rotateX: -60, transformPerspective: 1100 },
+            { scaleX: 1, opacity: 1, z: 16, rotateX: 0, duration: 0.46 },
+            0,
+          );
         }
         if (kickerWrap) {
-          tl.fromTo(kickerWrap, { letterSpacing: "0.2em" }, { letterSpacing: "0.28em", duration: 0.56 }, 0.04);
+          tl.fromTo(kickerWrap, { letterSpacing: "0.16em" }, { letterSpacing: "0.28em", duration: 0.62 }, 0.04);
         }
         if (kickerChars.length) {
           tl.fromTo(
             kickerChars,
-            { opacity: 0, y: -4 },
-            { opacity: 1, y: 0, duration: 0.4, stagger: { each: 0.018, from: "edges" } },
+            {
+              opacity: 0,
+              y: -14,
+              z: -110,
+              rotateX: 88,
+              transformPerspective: 1100,
+              transformOrigin: "50% 0% -30px",
+            },
+            { opacity: 1, y: 0, z: 18, rotateX: 0, duration: 0.44, stagger: { each: 0.02, from: "edges" } },
             0.04,
           );
         }
@@ -95,23 +107,37 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           tl.to(kickerSheen, { opacity: 0, duration: 0.14 }, 0.64);
         }
 
-        // "Moments": Alternating subtle 3D folds from center at exact 1:1 size
+        // "Moments": Opposing prism planes fold together out from deep Z-space
         if (momentChars.length) {
           tl.fromTo(
             momentChars,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.22, stagger: { each: 0.045, from: "center" }, ease: "power2.out" },
+            0.1,
+          );
+          tl.fromTo(
+            momentChars,
             {
-              opacity: 0,
-              y: (i: number) => (i % 2 === 0 ? -8 : 8),
-              rotateX: (i: number) => (i % 2 === 0 ? -18 : 18),
-              transformPerspective: 1050,
-              transformOrigin: "50% 50%",
+              y: (i: number) => (i % 2 === 0 ? -32 : 32),
+              z: -360,
+              rotateX: (i: number) => (i % 2 === 0 ? -82 : 82),
+              rotateZ: (i: number) => (i % 2 === 0 ? -6 : 6),
+              scale: 0.62,
+              filter: "blur(5px)",
+              transformPerspective: 1100,
+              transformOrigin: "50% 50% -42px",
             },
             {
-              opacity: 1,
               y: 0,
+              z: 38,
               rotateX: 0,
-              duration: 0.68,
-              stagger: { each: 0.036, from: "center" },
+              rotateZ: 0,
+              scale: 1,
+              filter: "blur(0px)",
+              duration: 0.9,
+              stagger: { each: 0.045, from: "center" },
+              ease: "back.out(1.3)",
+              clearProps: "filter",
             },
             0.1,
           );
@@ -126,24 +152,35 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           tl.to(momentSweep, { opacity: 0, duration: 0.18 }, 1.18);
         }
 
-        // "Made Timeless.": Gentle upper-tilt drape settling at exact 1:1 size
+        // "Made Timeless.": Arched overhead 3D curtain descends cleanly forward into floating gold
         if (scriptWrap) {
+          tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 0.36);
           tl.fromTo(
             scriptWrap,
             {
-              opacity: 0,
-              y: -8,
-              rotateX: -12,
-              transformPerspective: 1050,
-              transformOrigin: "50% 25%",
+              y: -44,
+              z: -380,
+              scale: 0.8,
+              rotateX: -54,
+              rotateY: 22,
+              rotateZ: 3,
+              filter: "blur(4px)",
+              transformPerspective: 1100,
+              transformOrigin: "50% 18% -140px",
             },
             {
-              opacity: 1,
               y: 0,
+              z: 56,
+              scale: 1,
               rotateX: 0,
-              duration: 0.76,
+              rotateY: 0,
+              rotateZ: 0,
+              filter: "blur(0px)",
+              duration: 1.06,
+              ease: "power3.out",
+              clearProps: "filter",
             },
-            0.34,
+            0.36,
           );
         }
         if (strokeText) {
@@ -209,7 +246,8 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
             },
             1.74,
           );
-          tl.to(sparkleInner, { opacity: 0.9, scale: 0.94, duration: 0.45, ease: "power3.out" }, 2.48);
+          tl.to(sparkleInner, { opacity: 1, scale: 1.24, duration: 0.18, ease: "back.out(2)" }, 2.48);
+          tl.to(sparkleInner, { opacity: 0.85, scale: 0.92, duration: 0.35, ease: "sine.out" }, 2.66);
         }
 
         if (reduced || paused) {

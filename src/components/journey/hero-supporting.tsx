@@ -21,24 +21,30 @@ type HeroSupportingProps = {
 const PILLAR_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   tours: {
     opacity: 0,
-    y: 6,
-    rotateX: 14,
-    transformPerspective: 1050,
-    transformOrigin: "50% 50%",
+    z: -190,
+    scale: 0.78,
+    rotateX: 28,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 50% -40px",
   },
   vehicles: {
     opacity: 0,
-    x: 8,
-    rotateY: 18,
-    transformPerspective: 1050,
+    x: 26,
+    z: -140,
+    rotateY: 76,
+    filter: "blur(3px)",
+    transformPerspective: 1100,
     transformOrigin: "left center",
   },
   events: {
     opacity: 0,
-    y: -6,
-    rotateX: -14,
-    transformPerspective: 1050,
-    transformOrigin: "50% 100%",
+    y: -16,
+    z: -165,
+    rotateX: -62,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 100% -24px",
   },
 };
 
@@ -51,24 +57,32 @@ const PILLAR_STAGGER: Record<HeroMotionVariant, gsap.StaggerVars | number> = {
 const DESC_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   tours: {
     opacity: 0,
-    y: 8,
-    rotateX: 10,
-    transformPerspective: 1050,
-    transformOrigin: "50% 50%",
+    y: 12,
+    z: -170,
+    scale: 0.9,
+    rotateX: 22,
+    filter: "blur(5px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 50% -50px",
   },
   vehicles: {
     opacity: 0,
-    x: 10,
-    rotateY: -10,
-    transformPerspective: 1050,
+    x: 34,
+    z: -150,
+    rotateY: -22,
+    rotateZ: -1.5,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
     transformOrigin: "left center",
   },
   events: {
     opacity: 0,
-    y: -8,
-    rotateX: -12,
-    transformPerspective: 1050,
-    transformOrigin: "50% 0%",
+    y: -14,
+    z: -145,
+    rotateX: -36,
+    filter: "blur(4px)",
+    transformPerspective: 1100,
+    transformOrigin: "50% 0% -30px",
   },
 };
 
@@ -114,18 +128,20 @@ export function HeroSupporting({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 0,
+              z: 20,
               scale: 1,
               rotateX: 0,
               rotateY: 0,
-              duration: 0.52,
+              filter: "blur(0px)",
+              duration: 0.48,
               stagger: PILLAR_STAGGER[variant],
+              clearProps: "filter",
             },
             taglineDelay,
           );
         }
 
-        // 3D screen-depth reveal for description settling smoothly at exact z=0, scale=1
+        // 3D screen-depth reveal for description
         if (desc) {
           tl.fromTo(
             desc,
@@ -134,24 +150,40 @@ export function HeroSupporting({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 0,
+              z: 22,
               scale: 1,
               rotateX: 0,
               rotateY: 0,
               rotateZ: 0,
-              duration: 0.64,
+              filter: "blur(0px)",
+              duration: 0.62,
+              clearProps: "filter",
             },
             descDelay,
           );
         }
 
-        // Highlighted words emerge smoothly matching surrounding copy size with zero filter pop
+        // Highlighted words emerge forward slightly after body copy + single warm golden light gleam
         if (highlights.length) {
           tl.fromTo(
             highlights,
-            { opacity: 0.35 },
-            { opacity: 1, duration: 0.55, stagger: 0.12 },
-            descDelay + 0.16,
+            { opacity: 0.35, z: -24, scale: 0.94, transformPerspective: 1100 },
+            { opacity: 1, z: 12, scale: 1, duration: 0.5, stagger: 0.12 },
+            descDelay + 0.18,
+          );
+          tl.fromTo(
+            highlights,
+            { filter: "brightness(1)" },
+            {
+              filter: "brightness(1.36)",
+              duration: 0.42,
+              repeat: 1,
+              yoyo: true,
+              stagger: 0.16,
+              ease: "sine.inOut",
+              clearProps: "filter",
+            },
+            descDelay + 0.34,
           );
         }
 
