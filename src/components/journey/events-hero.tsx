@@ -29,17 +29,7 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
     if (!root) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let cancelled = false;
-    let ctx: gsap.Context | null = null;
-
-    if (!reduced && !paused) {
-      gsap.set(root, { opacity: 0 });
-    }
-
-    const start = () => {
-      if (cancelled) return;
-      ctx = gsap.context(() => {
-        gsap.set(root, { opacity: 1 });
+    const ctx = gsap.context(() => {
         const lines = root.querySelectorAll<HTMLElement>(".gj-eh-line");
         const kickerWrap = root.querySelector<HTMLElement>(".gj-eh-kicker-wrap");
         const kickerChars = root.querySelectorAll<HTMLElement>(".gj-eh-kicker-char");
@@ -249,19 +239,9 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
             gsap.set(sparkleInner, { opacity: 0.85, scale: 0.92 });
           }
         }
-      }, root);
-    };
+    }, root);
 
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(start);
-    } else {
-      start();
-    }
-
-    return () => {
-      cancelled = true;
-      ctx?.revert();
-    };
+    return () => ctx.revert();
   }, [paused, uid]);
 
   const kickerText = "Event management";

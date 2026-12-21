@@ -67,10 +67,6 @@ export function GoldPillButton({
     let borderLen = 490;
     let drawn = false;
 
-    if (!reduced && !paused && animateEntrance) {
-      gsap.set(wrap, { opacity: 0 });
-    }
-
     const syncGeometry = () => {
       const w = Math.max(140, Math.round(btn.offsetWidth));
       const h = Math.max(44, Math.round(btn.offsetHeight));
@@ -93,12 +89,7 @@ export function GoldPillButton({
     const ro = new ResizeObserver(syncGeometry);
     ro.observe(btn);
 
-    let cancelled = false;
-    let ctx: gsap.Context | null = null;
-
-    const start = () => {
-      if (cancelled) return;
-      ctx = gsap.context(() => {
+    const ctx = gsap.context(() => {
         const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
 
         if (animateEntrance) {
@@ -151,19 +142,11 @@ export function GoldPillButton({
           drawn = true;
           gsap.set(sheen, { opacity: 0 });
         }
-      }, wrap);
-    };
-
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(start);
-    } else {
-      start();
-    }
+    }, wrap);
 
     return () => {
-      cancelled = true;
       ro.disconnect();
-      ctx?.revert();
+      ctx.revert();
     };
   }, [animateEntrance, delay, label, paused, variant]);
 
