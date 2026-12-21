@@ -55,12 +55,12 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
         defaults: { ease: "power3.out" },
       });
 
-      // Motion 1 (Tours): Z-Horizon Screen Breakout & Forward Floor-Hinge Unfold
+      // Motion 1 (Tours): Full-size 3D Floor-Hinge Unfold without mid-motion shrink
       if (lines.length) {
         tl.fromTo(
           lines,
-          { scaleX: 0, z: -200, opacity: 0, transformPerspective: 1100 },
-          { scaleX: 1, z: 16, opacity: 1, duration: 0.56 },
+          { scaleX: 0, opacity: 0 },
+          { scaleX: 1, opacity: 1, duration: 0.56 },
           0,
         );
       }
@@ -69,16 +69,12 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
           kicker,
           {
             opacity: 0,
-            z: -220,
-            scale: 0.72,
             letterSpacing: "0.48em",
             filter: "blur(5px)",
             transformPerspective: 1100,
           },
           {
             opacity: 1,
-            z: 18,
-            scale: 1,
             letterSpacing: "0.28em",
             filter: "blur(0px)",
             duration: 0.65,
@@ -88,7 +84,7 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
         );
       }
 
-      // "Plan Your": Dramatic radial Z-tunnel surge coming forward out of screen depth
+      // "Plan Your": Radial 3D character unfold at full size
       if (chars.length) {
         const mid = (chars.length - 1) / 2;
         tl.fromTo(
@@ -100,21 +96,17 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
         tl.fromTo(
           chars,
           {
-            z: -360,
             x: (i: number) => (mid - i) * 22,
             y: 14,
-            scale: 0.58,
             rotateX: 30,
             rotateY: (i: number) => (i - mid) * 20,
             filter: "blur(3px)",
             transformPerspective: 1000,
-            transformOrigin: "50% 50% -40px",
+            transformOrigin: "50% 50%",
           },
           {
-            z: 36,
             x: 0,
             y: 0,
-            scale: 1,
             rotateX: 0,
             rotateY: 0,
             filter: "blur(0px)",
@@ -127,25 +119,21 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
         );
       }
 
-      // "Perfect Getaway": Floor-hinged 3D stage rising straight forward out of screen glass
+      // "Perfect Getaway": Floor-hinged 3D stage rising into view at full size
       if (scriptWrap) {
         tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 0.18);
         tl.fromTo(
           scriptWrap,
           {
-            z: -320,
             y: 30,
-            scale: 0.76,
             rotateX: 68,
             rotateY: -10,
             filter: "blur(3px)",
             transformPerspective: 1000,
-            transformOrigin: "50% 75% -120px",
+            transformOrigin: "50% 75%",
           },
           {
-            z: 54,
             y: 0,
-            scale: 1,
             rotateX: 0,
             rotateY: 0,
             filter: "blur(0px)",

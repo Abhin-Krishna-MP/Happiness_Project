@@ -70,12 +70,12 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // Motion 3 (Events): Alternating Split-Prism Convergence & Overhead 3D Curtain Sweep
+        // Motion 3 (Events): Alternating Split-Prism Convergence & Overhead 3D Curtain Sweep at full size
         if (lines.length) {
           tl.fromTo(
             lines,
-            { scaleX: 0, opacity: 0, z: -120, rotateX: -60, transformPerspective: 1100 },
-            { scaleX: 1, opacity: 1, z: 16, rotateX: 0, duration: 0.46 },
+            { scaleX: 0, opacity: 0, rotateX: -60, transformPerspective: 1100 },
+            { scaleX: 1, opacity: 1, rotateX: 0, duration: 0.46 },
             0,
           );
         }
@@ -88,12 +88,11 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
             {
               opacity: 0,
               y: -14,
-              z: -110,
               rotateX: 88,
               transformPerspective: 1100,
-              transformOrigin: "50% 0% -30px",
+              transformOrigin: "50% 0%",
             },
-            { opacity: 1, y: 0, z: 18, rotateX: 0, duration: 0.44, stagger: { each: 0.02, from: "edges" } },
+            { opacity: 1, y: 0, rotateX: 0, duration: 0.44, stagger: { each: 0.02, from: "edges" } },
             0.04,
           );
         }
@@ -107,7 +106,7 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           tl.to(kickerSheen, { opacity: 0, duration: 0.14 }, 0.64);
         }
 
-        // "Moments": Opposing prism planes fold together out from deep Z-space
+        // "Moments": Opposing prism planes fold together at full size
         if (momentChars.length) {
           tl.fromTo(
             momentChars,
@@ -119,20 +118,16 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
             momentChars,
             {
               y: (i: number) => (i % 2 === 0 ? -32 : 32),
-              z: -360,
               rotateX: (i: number) => (i % 2 === 0 ? -82 : 82),
               rotateZ: (i: number) => (i % 2 === 0 ? -6 : 6),
-              scale: 0.62,
               filter: "blur(5px)",
               transformPerspective: 1100,
-              transformOrigin: "50% 50% -42px",
+              transformOrigin: "50% 50%",
             },
             {
               y: 0,
-              z: 38,
               rotateX: 0,
               rotateZ: 0,
-              scale: 1,
               filter: "blur(0px)",
               duration: 0.9,
               stagger: { each: 0.045, from: "center" },
@@ -152,26 +147,22 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           tl.to(momentSweep, { opacity: 0, duration: 0.18 }, 1.18);
         }
 
-        // "Made Timeless.": Arched overhead 3D curtain descends cleanly forward into floating gold
+        // "Made Timeless.": Arched overhead 3D curtain descends cleanly at full size
         if (scriptWrap) {
           tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 0.36);
           tl.fromTo(
             scriptWrap,
             {
               y: -44,
-              z: -380,
-              scale: 0.8,
               rotateX: -54,
               rotateY: 22,
               rotateZ: 3,
               filter: "blur(4px)",
               transformPerspective: 1100,
-              transformOrigin: "50% 18% -140px",
+              transformOrigin: "50% 18%",
             },
             {
               y: 0,
-              z: 56,
-              scale: 1,
               rotateX: 0,
               rotateY: 0,
               rotateZ: 0,

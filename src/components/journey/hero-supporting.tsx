@@ -105,7 +105,7 @@ export function HeroSupporting({
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // 3D depth entrance for uppercase pillars tailored to chapter motion
+        // 3D depth entrance for uppercase pillars tailored to chapter motion at full size
         if (chars.length) {
           tl.fromTo(
             chars,
