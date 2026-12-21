@@ -120,6 +120,7 @@
 }
 .gj-stage[data-chapter="opening"] .gj-grade {
   background:
+    radial-gradient(ellipse 48% 22% at 26% 89%, rgba(250, 241, 226, 0.92) 0%, rgba(250, 241, 226, 0.62) 55%, transparent 100%),
     linear-gradient(90deg, #fbf4e9a8 0%, #faf1e455 28%, transparent 50%),
     linear-gradient(0deg, #f7ecda96 0%, #f7ecda33 7%, transparent 15%);
 }
@@ -159,9 +160,10 @@
 }
 .gj-skyline {
   left: clamp(1.8%, 2.5vw, 4.2%);
-  bottom: clamp(3.35rem, 6.9vh, 4.1rem);
-  width: min(47.2vw, 860px);
-  opacity: 0.96;
+  bottom: clamp(4.2rem, 8.6vh, 5.05rem);
+  width: min(46.5vw, 845px);
+  opacity: 1;
+  filter: sepia(0.16) contrast(1.42) saturate(1.18) brightness(0.81) drop-shadow(0 1px 1.5px rgba(110, 74, 24, 0.16));
 }
 
 .gj-header {
