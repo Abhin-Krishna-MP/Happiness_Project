@@ -305,6 +305,7 @@ type ReceptionPlan = {
   placements: Record<string, PlacementRow[]>;
   centerpieces?: PlacementRow[];
   chairs?: PlacementRow[];
+  flowerPots?: PlacementRow[];
   stage?: PlacementRow;
   lights: [number, number, number, number][];
 };
@@ -809,6 +810,135 @@ function assembleRedCarpet(albedo: T.Texture, normal: T.Texture, rough: T.Textur
   return mesh;
 }
 
+// Procedural seamless cut-crystal facet normal & roughness maps (zero extra network fetch, disposed on unmount).
+function createCrystalMaps() {
+  const size = 128;
+  const norm = new Uint8Array(size * size * 4);
+  const rough = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Crisp diamond/triangular cut facets repeating seamlessly across crystal drops.
+      const u = (x / size) * 6;
+      const v = (y / size) * 6;
+      const fu = u - Math.floor(u);
+      const fv = v - Math.floor(v);
+      const tri = fu + fv < 1 ? 1 : -1;
+      const checker = ((Math.floor(u) + Math.floor(v)) & 1) ? 1 : -1;
+      const bevel = Math.min(fu, fv, 1 - fu, 1 - fv, Math.abs(fu + fv - 1) * 0.7);
+      const nx = Math.max(-1, Math.min(1, checker * tri * 0.62 * (bevel < 0.08 ? 1.4 : 1.0)));
+      const ny = Math.max(-1, Math.min(1, tri * (fu - 0.5) * 0.95));
+      const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny));
+      const idx = (y * size + x) * 4;
+      norm[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+      norm[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      norm[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      norm[idx + 3] = 255;
+      // Glass-smooth facet faces (near 0) with crisp micro-edge seams (slightly rougher).
+      const rv = bevel < 0.05 ? 92 : 12 + Math.round(16 * Math.abs(Math.sin(u * Math.PI) * Math.cos(v * Math.PI)));
+      rough[idx] = rough[idx + 1] = rough[idx + 2] = rv;
+      rough[idx + 3] = 255;
+    }
+  }
+  const normalMap = new T.DataTexture(norm, size, size, T.RGBAFormat);
+  const roughnessMap = new T.DataTexture(rough, size, size, T.RGBAFormat);
+  for (const t of [normalMap, roughnessMap]) {
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.repeat.set(3, 3);
+    t.colorSpace = T.NoColorSpace;
+    t.needsUpdate = true;
+  }
+  return { normalMap, roughnessMap };
+}
+
+// Extract deduplicated cluster centers (e.g. hanging crystal beads) from a merged mesh.
+function extractClusterCenters(mesh: T.Mesh, cellSize: number, filterFn?: (p: T.Vector3) => boolean) {
+  const pos = mesh.geometry.attributes.position;
+  const bins = new Map<string, { x: number; y: number; z: number; n: number }>();
+  const v = new T.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    if (filterFn && !filterFn(v)) continue;
+    const key = `${Math.round(v.x / cellSize)},${Math.round(v.y / cellSize)},${Math.round(v.z / cellSize)}`;
+    const b = bins.get(key);
+    if (b) { b.x += v.x; b.y += v.y; b.z += v.z; b.n++; }
+    else bins.set(key, { x: v.x, y: v.y, z: v.z, n: 1 });
+  }
+  const out: number[] = [];
+  for (const b of bins.values()) {
+    if (b.n >= 3) out.push(b.x / b.n, b.y / b.n, b.z / b.n);
+  }
+  return out;
+}
+
+type StringBulbItem = { x: number; z: number; topY: number; bulbY: number };
+
+// Separate merged Lights_StringBulbs geometry into exact (cord top, bulb center) pairs via triangle connectivity.
+function extractStringBulbs(mesh: T.Mesh): StringBulbItem[] {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  const idx = geo.index;
+  const v = new T.Vector3();
+  const keyToId = new Map<string, number>();
+  const vertKey = new Int32Array(pos.count);
+  let nextId = 0;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    const k = `${Math.round(v.x * 1000)},${Math.round(v.y * 1000)},${Math.round(v.z * 1000)}`;
+    let id = keyToId.get(k);
+    if (id === undefined) { id = nextId++; keyToId.set(k, id); }
+    vertKey[i] = id;
+  }
+  const parent = new Int32Array(nextId);
+  for (let i = 0; i < nextId; i++) parent[i] = i;
+  const find = (x: number) => {
+    let r = x;
+    while (parent[r] !== r) r = parent[r];
+    while (parent[x] !== r) { const p = parent[x]; parent[x] = r; x = p; }
+    return r;
+  };
+  const union = (a: number, b: number) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+  const triLen = idx ? idx.count : pos.count;
+  for (let i = 0; i < triLen; i += 3) {
+    const a = vertKey[idx ? idx.getX(i) : i];
+    const b = vertKey[idx ? idx.getX(i + 1) : i + 1];
+    const c = vertKey[idx ? idx.getX(i + 2) : i + 2];
+    union(a, b);
+    union(b, c);
+  }
+  const comps = new Map<number, { sx: number; sy: number; sz: number; maxY: number; n: number }>();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    const r = find(vertKey[i]);
+    let c = comps.get(r);
+    if (!c) { c = { sx: 0, sy: 0, sz: 0, maxY: -Infinity, n: 0 }; comps.set(r, c); }
+    c.sx += v.x; c.sy += v.y; c.sz += v.z;
+    if (v.y > c.maxY) c.maxY = v.y;
+    c.n++;
+  }
+  const cords: { x: number; z: number; topY: number }[] = [];
+  const bulbs: { x: number; y: number; z: number }[] = [];
+  for (const c of comps.values()) {
+    const cx = c.sx / c.n, cy = c.sy / c.n, cz = c.sz / c.n;
+    if (c.n <= 8) cords.push({ x: cx, z: cz, topY: c.maxY });
+    else bulbs.push({ x: cx, y: cy, z: cz });
+  }
+  const out: StringBulbItem[] = [];
+  for (const b of bulbs) {
+    let bestTop = b.y + 0.14;
+    let bestD2 = 0.04;
+    for (const c of cords) {
+      const dx = c.x - b.x, dz = c.z - b.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) { bestD2 = d2; bestTop = c.topY; }
+    }
+    out.push({ x: b.x, z: b.z, topY: Math.max(bestTop, b.y + 0.08), bulbY: b.y });
+  }
+  return out;
+}
+
 // Luxury multi-layer 3D wedding reception canopy (from build_reception_canopy.py / reception_canopy.blend).
 function assembleCanopy(source: T.Group) {
   const group = new T.Group();
@@ -817,6 +947,7 @@ function assembleCanopy(source: T.Group) {
   group.rotation.y = -Math.atan(0.07);
   group.scale.set(0.94, 1.06, 0.94);
 
+  const crystalMaps = createCrystalMaps();
   const specs: Record<string, () => T.Material> = {
     Fabric_OuterDrape: () => new T.MeshPhysicalMaterial({
       vertexColors: true,
@@ -861,15 +992,14 @@ function assembleCanopy(source: T.Group) {
       envMapIntensity: 1.5,
     }),
     Lights_LEDStrip: () => new T.MeshBasicMaterial({
-      color: new T.Color(2.4, 1.55, 0.56),
+      color: new T.Color(2.9, 1.72, 0.44),
       toneMapped: false,
     }),
     Lights_StringBulbs: () => new T.MeshBasicMaterial({
-      color: new T.Color(2.8, 2.05, 0.98),
-      toneMapped: false,
+      color: new T.Color(1, 1, 1),
     }),
     Chandelier_Rings: () => new T.MeshBasicMaterial({
-      color: new T.Color(2.6, 1.75, 0.62),
+      color: new T.Color(4.4, 2.95, 1.15),
       toneMapped: false,
     }),
     Chandelier_Greenery: () => new T.MeshStandardMaterial({
@@ -890,26 +1020,313 @@ function assembleCanopy(source: T.Group) {
       color: new T.Color(1.12, 1.08, 1.00),
       side: T.DoubleSide,
     }),
+    // Faceted cut-crystal glass drops with crisp specular shine and subtle iridescence.
     Chandelier_Crystals: () => new T.MeshPhysicalMaterial({
-      color: "#fff7e8",
-      emissive: new T.Color("#ffcf75"),
-      emissiveIntensity: 0.95,
-      metalness: 0.25,
-      roughness: 0.08,
+      color: new T.Color("#eef6ff"),
+      normalMap: crystalMaps.normalMap,
+      normalScale: new T.Vector2(2.2, 2.2),
+      roughnessMap: crystalMaps.roughnessMap,
+      roughness: 0.06,
+      metalness: 0.28,
       clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      iridescence: 0.90,
+      iridescenceIOR: 1.48,
+      reflectivity: 1.0,
+      envMapIntensity: 3.0,
+      emissive: new T.Color("#ffe7ba"),
+      emissiveIntensity: 0.58,
+      transparent: true,
+      opacity: 0.92,
       toneMapped: false,
     }),
   };
 
   source.updateMatrixWorld(true);
+  const loadedParts: Record<string, T.Mesh> = {};
   for (const [name, createMat] of Object.entries(specs)) {
     const node = source.getObjectByName(name);
     const part = (node instanceof T.Mesh ? node : node?.getObjectByProperty("isMesh", true)) as T.Mesh | undefined;
     if (!part) continue;
+    loadedParts[name] = part;
     const mesh = new T.Mesh(part.geometry, createMat());
     mesh.name = name;
     mesh.applyMatrix4(part.matrixWorld);
+    if (name === "Lights_StringBulbs") continue;
     group.add(mesh);
+  }
+
+  // Build photorealistic hanging Edison bulbs: dark-bronze cords + antique-brass socket caps + Fresnel amber glass bulbs.
+  const bulbItems = loadedParts.Lights_StringBulbs ? extractStringBulbs(loadedParts.Lights_StringBulbs) : [];
+  let bulbGlassMat: T.ShaderMaterial | null = null;
+  if (bulbItems.length > 0) {
+    const cordGeo = new T.CylinderGeometry(0.0044, 0.0044, 1, 5);
+    const cordMat = new T.MeshStandardMaterial({
+      color: "#2b1f15",
+      roughness: 0.72,
+      metalness: 0.22,
+    });
+    const cords = new T.InstancedMesh(cordGeo, cordMat, bulbItems.length);
+    cords.name = "BulbCords";
+
+    const socketPts = [
+      new T.Vector2(0.017, 0.033),
+      new T.Vector2(0.022, 0.036),
+      new T.Vector2(0.020, 0.047),
+      new T.Vector2(0.018, 0.056),
+      new T.Vector2(0.012, 0.064),
+      new T.Vector2(0.005, 0.068),
+      new T.Vector2(0.0, 0.068),
+    ];
+    const socketGeo = new T.LatheGeometry(socketPts, 10);
+    const socketMat = new T.MeshStandardMaterial({
+      color: "#c5943c",
+      emissive: "#3b2407",
+      emissiveIntensity: 0.35,
+      metalness: 0.90,
+      roughness: 0.26,
+      envMapIntensity: 1.5,
+    });
+    const sockets = new T.InstancedMesh(socketGeo, socketMat, bulbItems.length);
+    sockets.name = "BulbSockets";
+
+    const bulbPts = [
+      new T.Vector2(0.0, -0.052),
+      new T.Vector2(0.019, -0.049),
+      new T.Vector2(0.033, -0.038),
+      new T.Vector2(0.040, -0.020),
+      new T.Vector2(0.038, -0.001),
+      new T.Vector2(0.029, 0.016),
+      new T.Vector2(0.018, 0.030),
+      new T.Vector2(0.015, 0.038),
+    ];
+    const glassGeo = new T.LatheGeometry(bulbPts, 14);
+    const phaseArr = new Float32Array(bulbItems.length);
+    for (let i = 0; i < bulbItems.length; i++) phaseArr[i] = i * 0.67;
+    glassGeo.setAttribute("aPhase", new T.InstancedBufferAttribute(phaseArr, 1));
+    bulbGlassMat = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: true,
+      uniforms: { time: { value: 0 }, on: { value: 1 } },
+      vertexShader: `uniform float time;
+        attribute float aPhase;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        varying float vLocalY;
+        varying float vPhase;
+        void main() {
+          vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+          vViewDir = normalize(-mvPos.xyz);
+          vLocalY = position.y;
+          vPhase = aPhase;
+          gl_Position = projectionMatrix * mvPos;
+        }`,
+      fragmentShader: `uniform float time, on;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        varying float vLocalY;
+        varying float vPhase;
+        void main() {
+          float ndv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
+          float rim = pow(1.0 - ndv, 1.9);
+          // Bright warm incandescent filament core glowing inside translucent amber glass.
+          float filY = exp(-pow((vLocalY + 0.011) * 24.0, 2.0));
+          float filCore = filY * smoothstep(0.30, 0.84, ndv);
+          float innerGlow = smoothstep(0.08, 0.78, ndv);
+          vec3 amberRim = vec3(0.76, 0.30, 0.03);
+          vec3 amberMid = vec3(1.00, 0.68, 0.18);
+          vec3 warmBody = vec3(1.00, 0.88, 0.48);
+          vec3 hotFil   = vec3(1.00, 1.00, 0.94);
+          vec3 litCol = mix(amberMid, amberRim, rim * 0.78);
+          litCol = mix(litCol, warmBody, innerGlow * 0.76);
+          litCol = mix(litCol, hotFil, clamp(filCore * 1.35, 0.0, 1.0));
+          // Darken neck slightly where glass seats into the brass socket cap.
+          litCol *= mix(0.50, 1.08, smoothstep(0.038, 0.008, vLocalY));
+          float twinkle = 0.92 + 0.08 * sin(time * 2.1 + vPhase);
+          vec3 offCol = vec3(0.42, 0.30, 0.18);
+          vec3 col = mix(offCol, litCol * twinkle, on);
+          gl_FragColor = vec4(col, mix(0.84, 0.98, 1.0 - rim * 0.18));
+        }`,
+    });
+    const glasses = new T.InstancedMesh(glassGeo, bulbGlassMat, bulbItems.length);
+    glasses.name = "BulbGlass";
+
+    const m = new T.Matrix4();
+    const q = new T.Quaternion();
+    const s = new T.Vector3();
+    const p = new T.Vector3();
+    bulbItems.forEach((b, i) => {
+      const cordBot = b.bulbY + 0.064;
+      const cordTop = Math.max(cordBot + 0.03, b.topY - 0.025);
+      const cordLen = cordTop - cordBot;
+      p.set(b.x, (cordTop + cordBot) * 0.5, b.z);
+      s.set(1, cordLen, 1);
+      m.compose(p, q, s);
+      cords.setMatrixAt(i, m);
+
+      p.set(b.x, b.bulbY, b.z);
+      s.set(1, 1, 1);
+      m.compose(p, q, s);
+      sockets.setMatrixAt(i, m);
+      glasses.setMatrixAt(i, m);
+    });
+    cords.instanceMatrix.needsUpdate = true;
+    sockets.instanceMatrix.needsUpdate = true;
+    glasses.instanceMatrix.needsUpdate = true;
+    group.add(cords, sockets, glasses);
+  }
+
+  // Additive lighting: kind 0 = tight tungsten bulb bloom, 1 = chandelier LED rings, 2 = crystal glints.
+  const haloPos: number[] = [];
+  const haloSize: number[] = [];
+  const haloCol: number[] = [];
+  const haloPhase: number[] = [];
+  const haloKind: number[] = [];
+
+  for (let i = 0; i < bulbItems.length; i++) {
+    const b = bulbItems[i];
+    haloPos.push(b.x, b.bulbY - 0.012, b.z);
+    haloSize.push(0.48 + (i % 5) * 0.032);
+    haloCol.push(1.0, 0.62, 0.16);
+    haloPhase.push(i * 0.67);
+    haloKind.push(0.0);
+  }
+  // Twin glowing golden chandelier halo rings (outer r=1.92, y=3.54; inner r=1.26, y=3.44 in glTF Y-up).
+  for (const [rad, ringY, count, sz] of [[1.92, 3.54, 68, 0.92], [1.26, 3.44, 48, 0.84]] as const) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count;
+      haloPos.push(Math.cos(a) * rad, ringY, Math.sin(a) * rad);
+      haloSize.push(sz);
+      haloCol.push(1.0, 0.76, 0.32);
+      haloPhase.push(i * 0.19);
+      haloKind.push(1.0);
+    }
+  }
+  // Cool-white & champagne twinkling star glints along the hanging crystal drops.
+  if (loadedParts.Chandelier_Crystals) {
+    const crysPts = extractClusterCenters(loadedParts.Chandelier_Crystals, 0.14);
+    for (let i = 0; i < crysPts.length; i += 3) {
+      haloPos.push(crysPts[i], crysPts[i + 1], crysPts[i + 2]);
+      haloSize.push(0.28 + ((i * 7) % 10) * 0.025);
+      if ((i / 3) % 2 === 0) haloCol.push(0.95, 0.98, 1.0);
+      else haloCol.push(1.0, 0.90, 0.65);
+      haloPhase.push(i * 1.13);
+      haloKind.push(2.0);
+    }
+  }
+
+  const haloGeo = new T.BufferGeometry();
+  haloGeo.setAttribute("position", new T.Float32BufferAttribute(haloPos, 3));
+  haloGeo.setAttribute("size", new T.Float32BufferAttribute(haloSize, 1));
+  haloGeo.setAttribute("color", new T.Float32BufferAttribute(haloCol, 3));
+  haloGeo.setAttribute("phase", new T.Float32BufferAttribute(haloPhase, 1));
+  haloGeo.setAttribute("kind", new T.Float32BufferAttribute(haloKind, 1));
+  const haloMat = new T.ShaderMaterial({
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    uniforms: { time: { value: 0 }, on: { value: 1 }, height: { value: 900 } },
+    vertexShader: `uniform float time, on, height;
+      attribute float size, phase, kind;
+      attribute vec3 color;
+      varying float alpha, vKind;
+      varying vec3 vCol;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.);
+        gl_Position = projectionMatrix * mv;
+        float twinkle = kind < 0.5
+          ? 0.90 + 0.10 * sin(time * 2.1 + phase)
+          : 0.78 + 0.22 * sin(time * 2.8 + phase) * cos(time * 1.4 + phase * 0.6);
+        alpha = on * twinkle;
+        vCol = color;
+        vKind = kind;
+        gl_PointSize = clamp(size * height * 0.44 / max(0.3, -mv.z), 4.0, 150.0);
+      }`,
+    fragmentShader: `varying float alpha, vKind;
+      varying vec3 vCol;
+      void main() {
+        vec2 q = gl_PointCoord - 0.5;
+        float d = length(q);
+        if (vKind < 0.5) {
+          // Warm-amber incandescent glow around the sculpted ST64 Edison bulb glass.
+          float core = 0.88 * exp(-d * d * 120.0);
+          float bloom = 0.56 * exp(-d * 6.8);
+          float flare = 0.18 * (exp(-abs(q.x) * 32.0 - abs(q.y) * 7.5) + exp(-abs(q.y) * 32.0 - abs(q.x) * 7.5));
+          vec3 col = vec3(1.0, 0.97, 0.82) * core + vCol * (bloom + flare);
+          gl_FragColor = vec4(col, alpha * clamp(core + bloom + flare, 0.0, 1.0) * 0.90);
+        } else {
+          // Twin chandelier ring glow & diamond crystal star glint
+          float core = exp(-d * d * 42.0);
+          float aura = 0.42 * exp(-d * 6.5);
+          float star = (vKind > 1.5 ? 0.36 : 0.20) * (exp(-abs(q.x) * 26.0 - abs(q.y) * 5.0) + exp(-abs(q.y) * 26.0 - abs(q.x) * 5.0));
+          gl_FragColor = vec4(vCol, alpha * (core + aura + star) * 0.85);
+        }
+      }`,
+  });
+  const halos = new T.Points(haloGeo, haloMat);
+  halos.name = "CanopyLightHalos";
+  group.add(halos);
+
+  return { group, haloMat, bulbGlassMat, crystalMaps };
+}
+
+// Instanced white floral aisle urn pots (from model+123.zip: FL123 FBX.FBX left arrangement fl1123-15..53).
+function assembleFlowerPots(source: T.Group, rows: PlacementRow[]) {
+  const group = new T.Group();
+  group.name = "AisleFlowerPots";
+  const transform = new T.Matrix4();
+  source.updateMatrixWorld(true);
+  const specs: Record<string, () => T.Material> = {
+    Vase: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.42,
+      metalness: 0.04,
+      emissive: "#ffe9cc",
+      emissiveIntensity: 0.16,
+      color: new T.Color(1.06, 1.03, 0.98),
+      side: T.DoubleSide,
+    }),
+    WhitePetals: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.52,
+      metalness: 0.0,
+      emissive: "#fff2de",
+      emissiveIntensity: 0.28,
+      color: new T.Color(1.16, 1.13, 1.08),
+      side: T.DoubleSide,
+    }),
+    Greenery: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.68,
+      metalness: 0.0,
+      emissive: "#223614",
+      emissiveIntensity: 0.22,
+      color: new T.Color(1.22, 1.28, 1.10),
+      side: T.DoubleSide,
+    }),
+    Stems: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.78,
+      metalness: 0.0,
+      emissive: "#1f2e12",
+      emissiveIntensity: 0.16,
+      color: new T.Color(1.10, 1.14, 1.00),
+      side: T.DoubleSide,
+    }),
+  };
+  for (const [name, createMaterial] of Object.entries(specs)) {
+    const node = source.getObjectByName(name);
+    const part = (node instanceof T.Mesh ? node : node?.getObjectByProperty("isMesh", true)) as T.Mesh | undefined;
+    if (!part) continue;
+    const batch = new T.InstancedMesh(part.geometry, createMaterial(), rows.length);
+    batch.name = `FlowerPot_${name}`;
+    rows.forEach(([x, depth, height, angle, scale], i) => {
+      transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
+      transform.setPosition(x, height, -depth);
+      batch.setMatrixAt(i, transform.multiply(part.matrixWorld));
+    });
+    group.add(batch);
   }
   return group;
 }
@@ -953,6 +1370,7 @@ export function Reception({ rig }: Control) {
   const { scene } = useLoader(GLTFLoader, "/journey/kerala/reception.glb");
   const { scene: centerpieceScene } = useLoader(GLTFLoader, "/journey/kerala/centerpiece.glb");
   const { scene: chairScene } = useLoader(GLTFLoader, "/journey/kerala/chair.glb");
+  const { scene: flowerPotScene } = useLoader(GLTFLoader, "/journey/kerala/flower_pot.glb");
   const { scene: stageScene } = useLoader(GLTFLoader, "/journey/kerala/stage.glb");
   const { scene: stageFlowerScene } = useLoader(GLTFLoader, "/journey/kerala/stage_flowers.glb");
   const { scene: grassClumpScene } = useLoader(GLTFLoader, "/journey/kerala/grass_clump.glb");
@@ -1023,6 +1441,10 @@ export function Reception({ rig }: Control) {
     () => (plan.chairs?.length ? assembleChairs(chairScene, plan.chairs) : null),
     [chairScene, plan],
   );
+  const flowerPots = useMemo(
+    () => (plan.flowerPots?.length ? assembleFlowerPots(flowerPotScene, plan.flowerPots) : null),
+    [flowerPotScene, plan],
+  );
   const stage = useMemo(
     () => (plan.stage ? assembleStage(stageScene, plan.stage, stageTextures, stageFlowerScene, flowerPlan) : null),
     [stageScene, plan, stageTextures, stageFlowerScene, flowerPlan],
@@ -1057,6 +1479,14 @@ export function Reception({ rig }: Control) {
       chairs.dispose();
       (chairs.material as T.Material).dispose();
     }
+    if (flowerPots) {
+      for (const batch of flowerPots.children) {
+        if (batch instanceof T.InstancedMesh) {
+          batch.dispose();
+          (batch.material as T.Material).dispose();
+        }
+      }
+    }
     if (stage) {
       for (const child of stage.children) {
         if (child instanceof T.InstancedMesh) {
@@ -1071,33 +1501,55 @@ export function Reception({ rig }: Control) {
     (grassLawn.material as T.Material).dispose();
     redCarpet.geometry.dispose();
     (redCarpet.material as T.Material).dispose();
-    for (const child of canopy.children) {
-      if (child instanceof T.Mesh) {
+    for (const child of canopy.group.children) {
+      if (child instanceof T.Points) {
+        child.geometry.dispose();
+        (child.material as T.Material).dispose();
+      } else if (child instanceof T.InstancedMesh) {
+        child.dispose();
+        child.geometry.dispose();
+        (child.material as T.Material).dispose();
+      } else if (child instanceof T.Mesh) {
         (child.material as T.Material).dispose();
       }
     }
+    canopy.crystalMaps.normalMap.dispose();
+    canopy.crystalMaps.roughnessMap.dispose();
     bulbs.dispose();
-  }, [pieces, centerpieces, chairs, stage, grassLawn, redCarpet, canopy, bulbs]);
+  }, [pieces, centerpieces, chairs, flowerPots, stage, grassLawn, redCarpet, canopy, bulbs]);
   useFrame(({ gl }, dt) => {
     const p = rig.current.progress;
     const show = ease(.62, .712, p);
     garden.current.visible = show > 0;
     garden.current.position.y = ground - .087 - (1 - show) * 9;
     const u = lamps.current.uniforms;
-    if (!rig.current.paused) u.time.value += Math.min(dt, .06);
+    const step = rig.current.paused ? 0 : Math.min(dt, .06);
+    u.time.value += step;
     u.on.value = ease(.66, .754, p);
     u.height.value = gl.domElement.height;
+    const cu = canopy.haloMat.uniforms;
+    cu.time.value += step;
+    cu.on.value = u.on.value;
+    cu.height.value = gl.domElement.height;
+    if (canopy.bulbGlassMat) {
+      canopy.bulbGlassMat.uniforms.time.value += step;
+      canopy.bulbGlassMat.uniforms.on.value = u.on.value;
+    }
   });
   return (
     <group ref={garden} position={[0, ground, -77]}>
       <primitive object={pieces} />
       <primitive object={grassLawn} />
       <primitive object={redCarpet} />
-      <primitive object={canopy} />
+      <primitive object={canopy.group} />
       {centerpieces && <primitive object={centerpieces} />}
       {chairs && <primitive object={chairs} />}
+      {flowerPots && <primitive object={flowerPots} />}
       {stage && <primitive object={stage} />}
-      <pointLight position={[1.75, 2.8, -13.0]} intensity={42} color="#ffd794" distance={22} />
+      <pointLight position={[1.75, 4.15, -13.0]} intensity={48} color="#ffd992" distance={22} />
+      <pointLight position={[1.75, 3.35, -13.0]} intensity={32} color="#ffcf7e" distance={16} />
+      <pointLight position={[-6.8, 4.25, -13.0]} intensity={26} color="#ffaf47" distance={15} />
+      <pointLight position={[10.4, 4.25, -13.0]} intensity={26} color="#ffaf47" distance={15} />
       <pointLight position={[2.4, 3.6, -21.2]} intensity={38} color="#ffe4bc" distance={16} />
       <pointLight position={[2.87, 2.1, -15.7]} intensity={29} color="#ffcf85" distance={8} />
       <pointLight position={[3.91, 2.6, -7.56]} intensity={26} color="#ffdaab" distance={14} />
