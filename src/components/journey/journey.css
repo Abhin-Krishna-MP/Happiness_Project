@@ -2285,11 +2285,6 @@
 
 
 /* Keep the moving 3D aisle clear to the right of the title. */
-.gj-stage[data-chapter="vehicles"] .gj-grade::before,
-.gj-stage[data-chapter="events"] .gj-grade::before {
-  background: radial-gradient(ellipse 15% 16% at 14% 6%, #fffdf6ed 8%, #fff6dfad 45%, transparent),
-              linear-gradient(0deg,#0918015e,transparent 28%);
-}
 .gj-stage[data-chapter="vehicles"] .gj-grade::after,
 .gj-stage[data-chapter="events"] .gj-grade::after {
   background: linear-gradient(90deg, #102319cf, #17251d95 30%, transparent 57%);
