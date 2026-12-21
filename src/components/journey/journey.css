@@ -396,10 +396,23 @@
   text-align: left;
   perspective: 1150px;
   transform-style: preserve-3d;
+  transition: none;
   transform:
     translateY(calc(-50% + var(--gj-lift, 0px)))
     rotateY(calc(var(--gj-px, 0) * 5deg))
     rotateX(calc(var(--gj-py, 0) * -4deg));
+}
+.gj-th .gj-kicker,
+.gj-th h1,
+.gj-th .gj-actions,
+.gj-vh .gj-kicker,
+.gj-vh h1,
+.gj-vh .gj-actions,
+.gj-eh .gj-kicker,
+.gj-eh h1,
+.gj-eh .gj-actions {
+  opacity: 1;
+  transform: none;
 }
 .gj-stage[data-chapter="vehicles"] .gj-copy,
 .gj-stage[data-chapter="events"] .gj-copy,
@@ -1252,7 +1265,8 @@
     width: calc(100% - 2 * var(--gj-gutter));
     align-items: center;
     text-align: center;
-    transform: translateY(var(--gj-lift, 0px)) scale(calc(0.965 + 0.035 * var(--gj-copy, 1)));
+    transition: none;
+    transform: translateY(var(--gj-lift, 0px));
   }
   .gj-th, .gj-vh, .gj-eh { align-items: center; }
   .gj-th-line, .gj-vh-line, .gj-eh-line { display: none; }
@@ -1849,6 +1863,7 @@
     width: calc(100% - 2 * var(--gj-gutter));
     align-items: center;
     text-align: center;
-    transform: translateY(var(--gj-lift, 0px)) scale(calc(0.965 + 0.035 * var(--gj-copy, 1)));
+    transition: none;
+    transform: translateY(var(--gj-lift, 0px));
   }
 }
