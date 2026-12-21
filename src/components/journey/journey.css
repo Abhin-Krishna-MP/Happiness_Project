@@ -290,13 +290,25 @@
 .gj-kicker {
   display: inline-flex;
   align-items: center;
-  gap: .85rem;
+  gap: 1rem;
   color: inherit;
-  font-size: clamp(.68rem, .86vw, .84rem);
-  line-height: 1.5;
+  font-family: "Inter Tight Variable", "Manrope Variable", var(--gj-sans);
+  font-size: clamp(.8rem, 1.05vw, 1.02rem);
+  line-height: 1.4;
   text-transform: uppercase;
   font-weight: 700;
-  letter-spacing: .24em;
+  letter-spacing: .32em;
+  margin-bottom: .35rem;
+}
+.gj-stage[data-chapter="tours"] .gj-kicker,
+.gj-stage[data-chapter="vehicles"] .gj-kicker,
+.gj-stage[data-chapter="events"] .gj-kicker {
+  background: linear-gradient(90deg, #e7c05f 0%, #fff1b8 50%, #d49f35 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: .3em;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
 }
 .gj-stage[data-chapter="tours"] .gj-kicker::before,
 .gj-stage[data-chapter="tours"] .gj-kicker::after,
@@ -305,13 +317,19 @@
 .gj-stage[data-chapter="events"] .gj-kicker::before,
 .gj-stage[data-chapter="events"] .gj-kicker::after {
   content: "";
-  width: 2.3rem;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #e8c366, transparent);
+  width: clamp(2.2rem, 4vw, 3.8rem);
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #f4d378, #d49f35);
+  transform-origin: center;
+}
+.gj-stage[data-chapter="tours"] .gj-kicker::after,
+.gj-stage[data-chapter="vehicles"] .gj-kicker::after,
+.gj-stage[data-chapter="events"] .gj-kicker::after {
+  background: linear-gradient(90deg, #d49f35, #f4d378, transparent);
 }
 .gj-title-leaf {
   display: inline-block;
-  width: clamp(1.7rem, 2.5vw, 2.6rem);
+  width: clamp(1.85rem, 2.7vw, 2.8rem);
   height: auto;
   margin-left: .45rem;
   vertical-align: middle;
@@ -319,72 +337,119 @@
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
 }
 .gj-tours-swoosh {
-  width: clamp(140px, 14vw, 210px);
+  width: clamp(220px, 24vw, 355px);
   height: auto;
-  margin: -0.35rem 0 0.55rem clamp(5.5rem, 11vw, 11.5rem);
+  margin: -0.85rem 0 0.3rem clamp(4.2rem, 10.5vw, 12.5rem);
   opacity: var(--gj-copy, 1);
   transform: translateY(var(--gj-lift, 0px));
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.38));
+  overflow: visible;
+}
+.gj-swoosh-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gj-star-twinkle 2.8s ease-in-out infinite;
+}
+.gj-swoosh-star-b {
+  animation-delay: 1.1s;
+}
+.gj-swoosh-plane {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gj-plane-float 3.4s ease-in-out infinite;
+}
+.gj-tours-pillars {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: -0.15rem 0 0.85rem clamp(1.8rem, 4.5vw, 4.8rem);
+  font-size: clamp(.92rem, 1.22vw, 1.15rem);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: rgba(255, 250, 238, 0.96);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.gj-pillar-dot {
+  color: #f4d378;
+  font-size: 1.15em;
+  text-shadow: 0 0 8px rgba(244, 211, 120, 0.75);
 }
 .gj-stage[data-chapter="tours"] .gj-copy,
 .gj-stage[data-chapter="vehicles"] .gj-copy,
 .gj-stage[data-chapter="events"] .gj-copy {
-  width: min(56%, 54rem);
+  width: min(58%, 58rem);
 }
 .gj-stage[data-chapter="tours"] .gj-copy h1,
 .gj-stage[data-chapter="vehicles"] .gj-copy h1,
 .gj-stage[data-chapter="events"] .gj-copy h1 {
-  font-size: clamp(2.8rem, min(4.8vw, 8.6vh), 5.6rem);
-  font-weight: 500;
-  line-height: 1.04;
+  font-size: clamp(3.6rem, min(6.6vw, 11.4vh), 7.4rem);
+  font-weight: 700;
+  line-height: 0.94;
   letter-spacing: -.03em;
-  text-shadow: 0 3px 18px rgba(8, 22, 12, 0.42);
+  text-shadow: none;
 }
-.gj-stage[data-chapter="tours"] .gj-copy .gj-sline-1 {
-  background: linear-gradient(92deg, #fffdf7 0%, #fffdf7 46%, #f4d67c 76%, #eab744 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+.gj-stage[data-chapter="tours"] .gj-copy .gj-sline-0,
 .gj-stage[data-chapter="vehicles"] .gj-copy .gj-sline-0,
 .gj-stage[data-chapter="events"] .gj-copy .gj-sline-0 {
-  font-family: "Playfair Display", "Cormorant Garamond Variable", Georgia, serif;
-  font-weight: 600;
-  letter-spacing: -.025em;
-}
-.gj-stage[data-chapter="vehicles"] .gj-copy .gj-sline-1,
-.gj-stage[data-chapter="events"] .gj-copy .gj-sline-1 {
-  font-family: "Cormorant Garamond Variable", "Playfair Display", Georgia, serif;
-  font-style: italic;
-  font-weight: 600;
-  font-size: 1.12em;
-  letter-spacing: -.015em;
-  background: linear-gradient(92deg, #fdf0c6 0%, #f1d37a 48%, #d9a434 100%);
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-weight: 700;
+  font-size: 0.92em;
+  letter-spacing: -.028em;
+  background: linear-gradient(180deg, #ffffff 0%, #f7f1e5 56%, #d0c6b2 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  padding-right: 0.16em;
-  filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.28));
+  -webkit-text-stroke: 0.4px rgba(255, 255, 255, 0.22);
+  filter: drop-shadow(0 2px 0 rgba(14, 24, 16, 0.7)) drop-shadow(0 10px 24px rgba(0, 0, 0, 0.48));
 }
-.gj-stage[data-chapter="tours"] .gj-description,
-.gj-stage[data-chapter="vehicles"] .gj-description {
-  border-left: 2px solid rgba(232, 195, 102, 0.85);
-  padding-left: 1rem;
-  margin-top: .35rem;
-  font-weight: 400;
-  font-size: clamp(.92rem, 1.15vw, 1.08rem);
-  letter-spacing: .02em;
-  line-height: 1.55;
-  color: rgba(255, 251, 240, 0.94);
+.gj-stage[data-chapter="tours"] .gj-copy .gj-sline-0,
+.gj-stage[data-chapter="vehicles"] .gj-copy .gj-sline-0 {
+  font-style: italic;
 }
-.gj-stage[data-chapter="events"] .gj-description {
-  margin-top: .35rem;
+.gj-stage[data-chapter="events"] .gj-copy .gj-sline-0 {
+  font-style: normal;
+}
+.gj-stage[data-chapter="tours"] .gj-copy .gj-sline-1,
+.gj-stage[data-chapter="vehicles"] .gj-copy .gj-sline-1,
+.gj-stage[data-chapter="events"] .gj-copy .gj-sline-1 {
   font-family: "Cormorant Garamond Variable", Georgia, serif;
   font-style: italic;
+  font-weight: 700;
+  font-size: 1.28em;
+  margin-top: -0.06em;
+  letter-spacing: -.022em;
+  background: linear-gradient(110deg, #d7a135 0%, #fff7d1 24%, #f6d56e 46%, #fff9df 52%, #d89b28 74%, #9e680e 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.55px rgba(255, 240, 175, 0.28);
+  padding-right: 0.16em;
+  filter:
+    drop-shadow(0 2px 0 #5b3b07)
+    drop-shadow(0 4px 0 rgba(38, 22, 2, 0.45))
+    drop-shadow(0 14px 28px rgba(0, 0, 0, 0.5));
+}
+.gj-stage[data-chapter="tours"] .gj-description,
+.gj-stage[data-chapter="vehicles"] .gj-description,
+.gj-stage[data-chapter="events"] .gj-description {
+  position: relative;
+  border-left: 3px solid #f4cf6a;
+  padding-left: 1.15rem;
+  margin-top: .5rem;
+  font-family: "Inter Tight Variable", "Manrope Variable", var(--gj-sans);
   font-weight: 500;
-  font-size: clamp(1.08rem, 1.45vw, 1.32rem);
+  font-size: clamp(1.04rem, 1.35vw, 1.28rem);
   letter-spacing: .015em;
-  line-height: 1.45;
-  color: rgba(255, 249, 234, 0.95);
+  line-height: 1.5;
+  color: rgba(255, 251, 240, 0.97);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.48);
+}
+.gj-stage[data-chapter="events"] .gj-description {
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.25rem, 1.68vw, 1.58rem);
 }
 .gj-stage[data-chapter="tours"] .gj-actions::before,
 .gj-stage[data-chapter="vehicles"] .gj-actions::before,
@@ -394,7 +459,12 @@
 .gj-stage[data-chapter="tours"] .gj-actions .gj-button,
 .gj-stage[data-chapter="vehicles"] .gj-actions .gj-button,
 .gj-stage[data-chapter="events"] .gj-actions .gj-button {
-  background: rgba(18, 42, 22, 0.48);
+  min-block-size: 54px;
+  padding: 0 32px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: rgba(18, 42, 22, 0.52);
   backdrop-filter: blur(8px);
   box-shadow: 0 0 0 1.5px #e8c366, 0 0 22px rgba(232, 195, 102, 0.35);
 }
@@ -979,26 +1049,35 @@
   animation: gj-hero-3d .75s cubic-bezier(.22, 1, .36, 1) .64s both;
 }
 
-/* 3D staggered entrance for scenic chapters (Tours, Vehicles, Events) */
+/* 3D staggered entrance & continuous luxury motion for scenic chapters (Tours, Vehicles, Events) */
 .gj-stage:not([data-chapter="opening"]) .gj-copy .gj-kicker {
-  animation: gj-scene-3d .65s cubic-bezier(.22, 1, .36, 1) .04s both;
+  animation: gj-kicker-reveal .55s cubic-bezier(.16, 1, .3, 1) .02s both;
+}
+.gj-stage:not([data-chapter="opening"]) .gj-copy .gj-kicker::before,
+.gj-stage:not([data-chapter="opening"]) .gj-copy .gj-kicker::after {
+  animation: gj-kicker-line .55s cubic-bezier(.16, 1, .3, 1) .06s both;
 }
 .gj-stage:not([data-chapter="opening"]) .gj-copy .gj-sline-0 {
   transform-origin: left bottom;
-  animation: gj-scene-3d .75s cubic-bezier(.22, 1, .36, 1) .12s both;
+  animation: gj-scene-3d-title .65s cubic-bezier(.16, 1, .3, 1) .06s both;
 }
 .gj-stage:not([data-chapter="opening"]) .gj-copy .gj-sline-1 {
   transform-origin: left bottom;
-  animation: gj-scene-3d .82s cubic-bezier(.22, 1, .36, 1) .22s both;
+  animation:
+    gj-scene-3d-gold .72s cubic-bezier(.16, 1, .3, 1) .14s both,
+    gj-gold-shimmer 5.2s ease-in-out 1.2s infinite;
 }
 .gj-stage:not([data-chapter="opening"]) .gj-tours-swoosh {
-  animation: gj-swoosh-draw .7s cubic-bezier(.22, 1, .36, 1) .36s both;
+  animation: gj-swoosh-draw .62s cubic-bezier(.16, 1, .3, 1) .24s both;
+}
+.gj-stage:not([data-chapter="opening"]) .gj-tours-pillars {
+  animation: gj-scene-3d .55s cubic-bezier(.16, 1, .3, 1) .28s both;
 }
 .gj-stage:not([data-chapter="opening"]) .gj-copy .gj-description {
-  animation: gj-scene-3d .7s cubic-bezier(.22, 1, .36, 1) .38s both;
+  animation: gj-desc-slide .58s cubic-bezier(.16, 1, .3, 1) .3s both;
 }
 .gj-stage:not([data-chapter="opening"]) .gj-copy .gj-actions {
-  animation: gj-scene-3d .7s cubic-bezier(.22, 1, .36, 1) .48s both;
+  animation: gj-scene-3d .58s cubic-bezier(.16, 1, .3, 1) .36s both;
 }
 
 @keyframes gj-hero-3d {
@@ -1009,6 +1088,38 @@
   from { opacity: 0; transform: perspective(900px) rotateX(-16deg) translateY(18px) translateZ(-18px); }
   to { opacity: var(--gj-copy, 1); transform: perspective(900px) rotateX(0deg) translateY(var(--gj-lift, 0px)) translateZ(0); }
 }
+@keyframes gj-scene-3d-title {
+  0% { opacity: 0; filter: blur(6px); transform: perspective(1000px) rotateX(-24deg) translateY(28px) translateZ(-36px); }
+  100% { opacity: var(--gj-copy, 1); filter: blur(0px); transform: perspective(1000px) rotateX(0deg) translateY(var(--gj-lift, 0px)) translateZ(0); }
+}
+@keyframes gj-scene-3d-gold {
+  0% { opacity: 0; filter: blur(7px); transform: perspective(1000px) rotateX(-22deg) translateY(34px) translateZ(-42px) scale(.94); }
+  100% { opacity: var(--gj-copy, 1); filter: blur(0px); transform: perspective(1000px) rotateX(0deg) translateY(var(--gj-lift, 0px)) translateZ(0) scale(1); }
+}
+@keyframes gj-gold-shimmer {
+  0%, 100% { background-position: 100% 0%; }
+  45%, 55% { background-position: 0% 0%; }
+}
+@keyframes gj-kicker-reveal {
+  from { opacity: 0; letter-spacing: .44em; transform: translateY(10px); }
+  to { opacity: var(--gj-copy, 1); letter-spacing: .28em; transform: translateY(var(--gj-lift, 0px)); }
+}
+@keyframes gj-kicker-line {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes gj-desc-slide {
+  from { opacity: 0; transform: translateX(-16px) translateY(calc(var(--gj-lift, 0px) + 6px)); }
+  to { opacity: var(--gj-copy, 1); transform: translateX(0) translateY(var(--gj-lift, 0px)); }
+}
+@keyframes gj-star-twinkle {
+  0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.78; }
+  50% { transform: scale(1.25) rotate(18deg); opacity: 1; }
+}
+@keyframes gj-plane-float {
+  0%, 100% { transform: translate(256px, 3px) rotate(-16deg) scale(1.15); }
+  50% { transform: translate(260px, 0px) rotate(-13deg) scale(1.2); }
+}
 @keyframes gj-hero-fade {
   from { opacity: 0; transform: translateY(12px) translateZ(-12px); }
   to { opacity: var(--gj-copy, 1); transform: translateY(var(--gj-lift, 0px)) translateZ(0); }
@@ -1018,8 +1129,8 @@
   to { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) rotate(-3.5deg) scale(1); }
 }
 @keyframes gj-swoosh-draw {
-  from { opacity: 0; clip-path: inset(0 100% 0 0); }
-  to { opacity: var(--gj-copy, 1); clip-path: inset(0 0 0 0); }
+  from { opacity: 0; clip-path: inset(-16px 100% -16px -16px); }
+  to { opacity: var(--gj-copy, 1); clip-path: inset(-16px -16px -16px -16px); }
 }
 
 /* 3D Modern Luxury Preloader */
@@ -1294,59 +1405,11 @@
   top: 48.5%;
   left: 5.9%;
   width: 49%;
-  text-shadow: 0 2px 6px #09220b66;
-}
-.gj-stage[data-chapter="events"] .gj-kicker {
-  display: flex;
-  align-items: center;
-  gap: 1.35vw;
-  font: 500 clamp(.85rem, 1.53vw, 2.25rem)/1.2 var(--venue-serif);
-  color: #efd08a;
-  letter-spacing: .09em;
-}
-.gj-stage[data-chapter="events"] .gj-kicker::before,
-.gj-stage[data-chapter="events"] .gj-kicker::after {
-  content: "";
-  width: 3.8vw;
-  height: 1px;
-  background: #e3c475;
-}
-.gj-stage[data-chapter="events"] h1 {
-  font: 500 calc(8.15 * var(--venue-unit))/.86 var(--venue-serif);
-  letter-spacing: -.046em;
-  margin: .85vw 0 0;
 }
 .gj-stage[data-chapter="events"] h1 span {
   padding: 0 0 .08em;
   white-space: nowrap;
   clip-path: inset(-.15em -.12em var(--gj-clip, 0%) -.1em);
-}
-.gj-stage[data-chapter="events"] h1 span:last-child {
-  position: relative;
-  width: fit-content;
-  color: #ebc476;
-  font-style: italic;
-  font-size: .91em;
-  letter-spacing: -.032em;
-  margin-top: -.1em;
-  padding-bottom: .22em;
-}
-.gj-stage[data-chapter="events"] h1 span:last-child::after {
-  content: "";
-  position: absolute;
-  bottom: .022em;
-  width: 31%;
-  right: 6%;
-  height: .075em;
-  border-radius: 100% 0 100% 0;
-  background: #eac775;
-  transform: rotate(5deg);
-}
-.gj-stage[data-chapter="events"] .gj-description {
-  font: italic 500 clamp(1rem, 1.77vw, 2.7rem)/1.25 var(--venue-serif);
-  letter-spacing: -.025em;
-  max-width: none;
-  margin: .83vw 0 0;
 }
 .gj-stage[data-chapter="events"] .gj-actions { margin-top: min(3vw,4.8svh); }
 .gj-stage[data-chapter="events"] .gj-actions::before { display: none; }

@@ -43,8 +43,8 @@ export const copy = [
   {
     id: "tours",
     label: "Tour packages",
-    lines: ["Go Where", "Life Feels Different."],
-    description: "From the tea hills to the backwaters,\nexperience nature, culture and more.",
+    lines: ["Plan Your", "Perfect Getaway"],
+    description: "Curated tour packages for memorable\njourneys and unforgettable experiences.",
     action: "Explore Tours",
   },
   {
