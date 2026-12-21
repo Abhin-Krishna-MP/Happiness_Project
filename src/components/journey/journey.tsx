@@ -57,8 +57,18 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
   const [reduced, setReduced] = useState(false);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
   const success = useCallback(() => setReady(true), []);
   const failure = useCallback(() => setFailed(true), []);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIntroDone(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setIntroDone(true), 2200);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [panel, setPanel] = useState<PanelRequest | null>(null);
   const ribbonFrame = useRef<Rig>({ progress: 0, paused: false, x: 0, y: 0, turn: 0 });
   const drag = useRef({ x: 0, turn: 0 });
@@ -297,7 +307,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
         ref={stage}
         data-light="true"
         data-paused={paused || reduced}
-        data-entered={ready || failed}
+        data-entered={(ready || failed) && introDone}
         data-chapter={scene.id}
         data-renderer={failed ? "fallback" : ready ? "webgl" : "loading"}
       >
@@ -585,17 +595,40 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             </nav>
           </div>
         </div>
-        <div className="gj-preloader" data-done={ready || failed} aria-hidden="true">
+        <div className="gj-preloader" data-done={(ready || failed) && introDone} aria-hidden="true">
           <div className="gj-preloader-inner">
             <div className="gj-preloader-halo" />
             <div className="gj-preloader-orbit" />
             <div className="gj-preloader-logo">
-              <Logo variant="lockup" />
+              <img src="/brand/logo-lockup-nobird.png" alt="" width={800} height={413} />
+              <img src="/brand/logo-bird-layer.png" alt="" width={800} height={413} className="gj-preloader-bird-perch" />
+              <svg className="gj-preloader-bird-flyer" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="gj-bird-grad" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#0b6e78" />
+                    <stop offset="55%" stopColor="#149f96" />
+                    <stop offset="100%" stopColor="#5ec47d" />
+                  </linearGradient>
+                  <linearGradient id="gj-wing-grad" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#0f8c8a" />
+                    <stop offset="100%" stopColor="#7ad17a" />
+                  </linearGradient>
+                </defs>
+                <g className="gj-wing gj-wing-back">
+                  <path d="M56 50 C44 26, 46 12, 54 6 C60 22, 62 36, 62 48 Z" fill="url(#gj-wing-grad)" opacity="0.82" />
+                </g>
+                <path
+                  d="M22 92 C34 74, 42 58, 56 46 C64 38, 72 34, 79 37 C84 39, 94 37, 106 37 C94 40, 86 43, 81 47 C78 58, 66 72, 46 80 C36 84, 28 88, 22 92 Z"
+                  fill="url(#gj-bird-grad)"
+                />
+                <g className="gj-wing gj-wing-front">
+                  <path d="M54 52 C34 38, 22 24, 18 10 C32 20, 48 32, 60 46 Z" fill="url(#gj-wing-grad)" />
+                </g>
+              </svg>
             </div>
             <div className="gj-preloader-bar">
               <span />
             </div>
-            <p className="gj-preloader-tag">Happiness Project</p>
           </div>
         </div>
       </div>

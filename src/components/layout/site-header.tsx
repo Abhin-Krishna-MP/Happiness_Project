@@ -111,8 +111,8 @@ export function SiteHeader({ phoneE164, whatsappHref }: { phoneE164: string; wha
             styles.shell,
           )}
         >
-          <Link href="/" aria-label="Happiness Projects home" className={cn("shrink-0", styles.logo)} onClick={closeMobile}>
-            <Logo />
+          <Link href="/" aria-label="Happiness Project home" className={cn("shrink-0", styles.logo)} onClick={closeMobile}>
+            <Logo className="w-24 sm:w-28" />
           </Link>
 
           <nav aria-label="Main" className="hidden xl:block">

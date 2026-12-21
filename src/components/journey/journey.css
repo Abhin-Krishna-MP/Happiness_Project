@@ -181,15 +181,27 @@
   outline-offset: 4px;
 }
 .gj-brand {
-  justify-self: start;
+  position: absolute;
+  top: max(1.1rem, env(safe-area-inset-top));
+  left: clamp(1.5rem, 4.2vw, 5.2rem);
+  z-index: 2;
   text-align: left;
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
+  padding: 0;
+  margin: 0;
+}
+.gj-top-nav {
+  grid-column: 2;
+  justify-self: center;
+}
+.gj-enquire {
+  grid-column: 3;
 }
 .gj-brand img {
   height: auto;
-  width: clamp(8.6rem, 12.2vw, 12.4rem);
+  width: clamp(8.6rem, 12.2vw, 12.4rem) !important;
 }
 
 /* Floating cream pill primary navbar matching reference design */
@@ -333,14 +345,25 @@
   background-clip: text;
   color: transparent;
 }
+.gj-stage[data-chapter="vehicles"] .gj-copy .gj-sline-0,
+.gj-stage[data-chapter="events"] .gj-copy .gj-sline-0 {
+  font-family: "Playfair Display", "Cormorant Garamond Variable", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
 .gj-stage[data-chapter="vehicles"] .gj-copy .gj-sline-1,
 .gj-stage[data-chapter="events"] .gj-copy .gj-sline-1 {
+  font-family: "Cormorant Garamond Variable", "Playfair Display", Georgia, serif;
   font-style: italic;
-  background: linear-gradient(92deg, #f9e8b2 0%, #edd078 52%, #d8a436 100%);
+  font-weight: 600;
+  font-size: 1.12em;
+  letter-spacing: -.015em;
+  background: linear-gradient(92deg, #fdf0c6 0%, #f1d37a 48%, #d9a434 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  padding-right: 0.14em;
+  padding-right: 0.16em;
+  filter: drop-shadow(0 3px 12px rgba(0, 0, 0, 0.28));
 }
 .gj-stage[data-chapter="tours"] .gj-description,
 .gj-stage[data-chapter="vehicles"] .gj-description {
@@ -348,15 +371,20 @@
   padding-left: 1rem;
   margin-top: .35rem;
   font-weight: 400;
+  font-size: clamp(.92rem, 1.15vw, 1.08rem);
+  letter-spacing: .02em;
   line-height: 1.55;
   color: rgba(255, 251, 240, 0.94);
 }
 .gj-stage[data-chapter="events"] .gj-description {
   margin-top: .35rem;
+  font-family: "Cormorant Garamond Variable", Georgia, serif;
   font-style: italic;
-  font-weight: 400;
-  line-height: 1.55;
-  color: rgba(255, 251, 240, 0.92);
+  font-weight: 500;
+  font-size: clamp(1.08rem, 1.45vw, 1.32rem);
+  letter-spacing: .015em;
+  line-height: 1.45;
+  color: rgba(255, 249, 234, 0.95);
 }
 .gj-stage[data-chapter="tours"] .gj-actions::before,
 .gj-stage[data-chapter="vehicles"] .gj-actions::before,
@@ -822,7 +850,8 @@
     column-gap: .5rem;
     row-gap: .5rem;
   }
-  .gj-brand img { width: clamp(5.8rem, 27vw, 7.6rem); }
+  .gj-brand { top: max(.75rem, env(safe-area-inset-top)); left: var(--gj-gutter); }
+  .gj-brand img { width: clamp(5.8rem, 27vw, 7.6rem) !important; }
   .gj-top-nav {
     grid-row: 2;
     grid-column: 1 / -1;
@@ -1099,30 +1128,84 @@
 .gj-preloader-logo {
   position: relative;
   z-index: 2;
+  width: clamp(12.5rem, 18.5vw, 16.5rem);
   filter: drop-shadow(0 12px 26px rgba(140, 100, 30, 0.16));
   animation: gj-preloader-float 3.2s ease-in-out infinite alternate;
 }
-.gj-preloader-tag {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: .75rem;
-  margin: 0;
-  font-family: var(--gj-sans);
-  font-size: .68rem;
-  font-weight: 600;
-  letter-spacing: .3em;
-  text-transform: uppercase;
-  color: #0c3d1d;
-  opacity: .85;
+.gj-preloader-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-.gj-preloader-tag::before,
-.gj-preloader-tag::after {
-  content: "";
-  width: 1.5rem;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #c9992a, transparent);
+.gj-preloader-bird-perch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: gj-bird-perch 2.15s ease-out both;
+}
+.gj-preloader-bird-flyer {
+  position: absolute;
+  left: 48%;
+  top: 0%;
+  width: 15%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  animation: gj-bird-loop 2.15s cubic-bezier(.36, .08, .28, 1) both;
+}
+.gj-wing {
+  transform-box: fill-box;
+  transform-origin: 90% 95%;
+}
+.gj-wing-front {
+  animation: gj-wing-flap .15s ease-in-out infinite alternate;
+}
+.gj-wing-back {
+  animation: gj-wing-flap-back .15s ease-in-out .04s infinite alternate;
+}
+@keyframes gj-bird-perch {
+  0%, 82% { opacity: 0; }
+  90%, 100% { opacity: 1; }
+}
+@keyframes gj-bird-loop {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(12vw, -18vh) scale(2.1) rotate(12deg);
+  }
+  34% {
+    opacity: 1;
+    transform: translate(34vw, -6vh) scale(3.1) rotate(18deg);
+  }
+  56% {
+    opacity: 1;
+    transform: translate(-26vw, 15vh) scale(3.4) rotate(-14deg);
+  }
+  74% {
+    opacity: 1;
+    transform: translate(-14vw, -17vh) scale(2.2) rotate(-8deg);
+  }
+  87% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  92%, 100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+@keyframes gj-wing-flap {
+  from { transform: rotate(-24deg) scaleY(1); }
+  to { transform: rotate(28deg) scaleY(.32); }
+}
+@keyframes gj-wing-flap-back {
+  from { transform: rotate(18deg) scaleY(.95); }
+  to { transform: rotate(-24deg) scaleY(.38); }
 }
 @keyframes gj-preloader-pulse {
   from { opacity: .55; transform: scale(.96); }
@@ -1266,9 +1349,8 @@
   margin: .83vw 0 0;
 }
 .gj-stage[data-chapter="events"] .gj-actions { margin-top: min(3vw,4.8svh); }
-.gj-stage[data-chapter="events"] .gj-actions::before,
-.gj-stage[data-chapter="events"] .gj-rail-track { display: none; }
-.gj-stage[data-chapter="events"] .gj-button,
+.gj-stage[data-chapter="events"] .gj-actions::before { display: none; }
+.gj-stage[data-chapter="events"] .gj-actions .gj-button,
 .gj-stage[data-chapter="events"] .gj-top-nav button { font-family: var(--venue-sans); font-weight: 600; }
 .gj-stage[data-chapter="events"] .gj-actions .gj-button {
   font-size: clamp(.96rem, 1.36vw, 1.85rem);
@@ -1279,58 +1361,14 @@
   background: #0f2c14bf;
   box-shadow: 0 0 12px #ffcf508a, inset -3px 0 9px #ecc25f4f;
 }
-.gj-stage[data-chapter="events"] .gj-enquire {
-  background: linear-gradient(#37512a, #183d20);
-  box-shadow: 0 5px 15px #341f1670, inset 0 1px 1px #f2ce82;
-}
 .gj-stage[data-chapter="events"] .gj-top-nav {
   background: #fff6e4f5;
   box-shadow: 0 6px 18px #281b1161;
 }
-.gj-stage[data-chapter="events"] .gj-bottom-pill {
-  background: linear-gradient(100deg,#0d2412e0,#283310c2);
-  border: 1px solid #ffdb71;
-  box-shadow: 0 4px 14px #10150688, inset 0 0 8px #ffe0754d;
-}
-.gj-stage[data-chapter="events"] .gj-rail { grid-template-columns: repeat(3,1fr); }
-.gj-stage[data-chapter="events"] .gj-rail-seg { justify-content: center; }
-.gj-stage[data-chapter="events"] .gj-motion {
-  border-color: #fffce9;
-  border-width: 3px;
-  box-shadow: 0 0 9px #ffcd47, inset 0 0 9px #ffc444;
-}
-.gj-stage[data-chapter="events"] .gj-rail-num {
-  border: 1px solid #f9f2dca8;
-  width: 1.15em;
-  height: 1.15em;
-  border-radius: 50%;
-  color: transparent;
-  background: radial-gradient(circle, #fff8d2aa 12%, transparent 18%);
-}
-.gj-stage[data-chapter="events"] .gj-rail-seg button[aria-current] .gj-rail-num {
-  background: none;
-  opacity: 1;
-  border: 3px solid #ffda64;
-  box-shadow: inset 0 0 5px #ffd64b, 0 0 10px #ffd44a;
-}
-.gj-stage[data-chapter="events"] .gj-rail-seg button .gj-rail-label {
-  color: white;
-  font-family: var(--venue-sans);
-  font-weight: 500;
-}
 @media (min-aspect-ratio: 1/1) and (min-width: 940px) and (min-height: 590px) {
-  .gj-stage[data-chapter="events"] .gj-header { padding: 3.15svh 5.4vw 0; align-items: start; }
   .gj-stage[data-chapter="events"] .gj-brand img { width: min(15.6vw,24svh); }
   .gj-stage[data-chapter="events"] .gj-top-nav { height: clamp(52px,3.95vw,76px); padding-inline: .85vw; }
   .gj-stage[data-chapter="events"] .gj-top-nav button { font-size: 1.22vw; min-height: 3vw; }
-  .gj-stage[data-chapter="events"] .gj-enquire { margin-top: .25vw; font-size: 1.23vw; min-height: 3.5vw; }
-  .gj-stage[data-chapter="events"] .gj-bottom { bottom: 4svh; }
-  .gj-stage[data-chapter="events"] .gj-bottom-pill { width: 52vw; min-height: 5.1vw; }
-  .gj-stage[data-chapter="events"] .gj-rail-sep { height: 2.7vw; }
-  .gj-stage[data-chapter="events"] .gj-rail-label { font-size: 1.15vw; margin-top: .3vw; }
-  .gj-stage[data-chapter="events"] .gj-motion { width: 3.83vw; height: 3.83vw; }
-  .gj-stage[data-chapter="events"] .gj-float-stack { right: 1.2vw; bottom: 4svh; gap: .7vw; }
-  .gj-stage[data-chapter="events"] .gj-float-btn { width: 3.86vw; height: 3.86vw; background: white; }
 }
 @media (max-aspect-ratio: 3/4) {
   .gj-stage[data-chapter="events"] .gj-grade::after {
@@ -1347,5 +1385,4 @@
   .gj-stage[data-chapter="events"] .gj-description { max-width: 20em; margin: .33rem auto; font-size: clamp(1rem, 4vw,1.45rem); }
   .gj-stage[data-chapter="events"] .gj-actions { justify-content: center; margin-top: 1rem; }
   .gj-stage[data-chapter="events"] .gj-actions .gj-button { padding: 0 1.4rem; gap: .9rem; background: #0b321be8; }
-  .gj-stage[data-chapter="events"] .gj-rail-num { font-size: .55rem; }
 }

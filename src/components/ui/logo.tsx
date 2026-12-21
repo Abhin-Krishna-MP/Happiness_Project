@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  *  - "lockup": full original lockup (light surfaces only — wordmark is navy)
  *  - "mark":   the H+P mark with the wordmark set in brand type; works on light and dark
  */
-export function Logo({ variant = "mark", tone = "dark", className }: { variant?: "lockup" | "mark"; tone?: "dark" | "light"; className?: string }) {
+export function Logo({ variant = "lockup", tone = "dark", className }: { variant?: "lockup" | "mark"; tone?: "dark" | "light"; className?: string }) {
   if (variant === "lockup") {
     return <Image src="/brand/logo-full-800.png" alt="Happiness Project — Events & Tour Planners" width={800} height={416} className={cn("h-auto w-48", className)} priority />;
   }
