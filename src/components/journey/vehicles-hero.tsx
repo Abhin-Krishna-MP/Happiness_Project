@@ -63,12 +63,12 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // Motion 2 (Vehicles): Aerodynamic Y-Vane Carousel Swing & Torsional Blade Turn
+        // Motion 2 (Vehicles): Aerodynamic Y-Vane Carousel Swing & Torsional Blade Turn at full size
         if (lines.length) {
           tl.fromTo(
             lines,
-            { scaleX: 0, opacity: 0, z: -120, rotateY: 45, transformPerspective: 1100 },
-            { scaleX: 1, opacity: 1, z: 16, rotateY: 0, duration: 0.56 },
+            { scaleX: 0, opacity: 0, rotateY: 45, transformPerspective: 1100 },
+            { scaleX: 1, opacity: 1, rotateY: 0, duration: 0.56 },
             0,
           );
         }
@@ -78,12 +78,11 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
             {
               opacity: 0,
               rotateY: -92,
-              z: -120,
               x: 12,
               transformPerspective: 1100,
               transformOrigin: "left center",
             },
-            { opacity: 1, rotateY: 0, z: 18, x: 0, duration: 0.48, stagger: 0.022 },
+            { opacity: 1, rotateY: 0, x: 0, duration: 0.48, stagger: 0.022 },
             0.06,
           );
         }
@@ -97,7 +96,7 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
           tl.to(kickerSheen, { opacity: 0, duration: 0.15 }, 0.95);
         }
 
-        // "Travel": Characters pivot sharply out of edge-on Y-blades into 3D relief
+        // "Travel": Characters pivot out of edge-on Y-blades at full size
         if (travelChars.length) {
           tl.fromTo(
             travelChars,
@@ -109,17 +108,15 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
             travelChars,
             {
               x: 68,
-              z: -340,
               rotateY: 96,
               rotateZ: -7,
               skewY: -4,
               filter: "blur(5px)",
               transformPerspective: 1050,
-              transformOrigin: "0% 50% -48px",
+              transformOrigin: "0% 50%",
             },
             {
               x: 0,
-              z: 38,
               rotateY: 0,
               rotateZ: 0,
               skewY: 0,
@@ -142,25 +139,21 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
           tl.to(travelSweep, { opacity: 0, duration: 0.2 }, 1.12);
         }
 
-        // "Beautifully.": Oblique wing turn from deep left Z-gate into golden sculptural relief
+        // "Beautifully.": Oblique wing turn into golden sculptural relief at full size
         if (scriptWrap) {
           tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 0.28);
           tl.fromTo(
             scriptWrap,
             {
               x: -54,
-              z: -340,
-              scale: 0.8,
               rotateY: -56,
               rotateZ: -4,
               filter: "blur(4px)",
               transformPerspective: 1050,
-              transformOrigin: "12% 55% -150px",
+              transformOrigin: "12% 55%",
             },
             {
               x: 0,
-              z: 54,
-              scale: 1,
               rotateY: 0,
               rotateZ: 0,
               filter: "blur(0px)",

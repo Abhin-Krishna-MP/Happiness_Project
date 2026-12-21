@@ -782,7 +782,6 @@
   opacity: var(--gj-copy, 1);
   transform:
     translateY(calc(-50% + var(--gj-lift, 0px)))
-    scale(calc(0.965 + 0.035 * var(--gj-copy, 1)))
     rotateY(calc(var(--gj-px, 0) * 5deg))
     rotateX(calc(var(--gj-py, 0) * -4deg));
   filter: blur(calc((1 - var(--gj-copy, 1)) * 5px));
@@ -1239,7 +1238,7 @@
     top: clamp(9.6rem, 18.2svh, 11.6rem);
     left: var(--gj-gutter);
     width: calc(100% - 2 * var(--gj-gutter));
-    transform: translateY(var(--gj-lift, 0px)) scale(calc(0.965 + 0.035 * var(--gj-copy, 1)));
+    transform: translateY(var(--gj-lift, 0px));
     text-align: center;
     align-items: center;
   }
@@ -1838,10 +1837,12 @@
 
 
 /* Keep the moving 3D aisle clear to the right of the title. */
+.gj-stage[data-chapter="vehicles"] .gj-grade::before,
 .gj-stage[data-chapter="events"] .gj-grade::before {
   background: radial-gradient(ellipse 15% 16% at 14% 6%, #fffdf6ed 8%, #fff6dfad 45%, transparent),
               linear-gradient(0deg,#0918015e,transparent 28%);
 }
+.gj-stage[data-chapter="vehicles"] .gj-grade::after,
 .gj-stage[data-chapter="events"] .gj-grade::after {
   background: none;
 }

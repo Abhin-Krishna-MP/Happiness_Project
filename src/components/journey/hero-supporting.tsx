@@ -21,17 +21,14 @@ type HeroSupportingProps = {
 const PILLAR_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   tours: {
     opacity: 0,
-    z: -190,
-    scale: 0.78,
     rotateX: 28,
     filter: "blur(4px)",
     transformPerspective: 1100,
-    transformOrigin: "50% 50% -40px",
+    transformOrigin: "50% 50%",
   },
   vehicles: {
     opacity: 0,
     x: 26,
-    z: -140,
     rotateY: 76,
     filter: "blur(3px)",
     transformPerspective: 1100,
@@ -40,11 +37,10 @@ const PILLAR_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   events: {
     opacity: 0,
     y: -16,
-    z: -165,
     rotateX: -62,
     filter: "blur(4px)",
     transformPerspective: 1100,
-    transformOrigin: "50% 100% -24px",
+    transformOrigin: "50% 100%",
   },
 };
 
@@ -58,17 +54,14 @@ const DESC_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   tours: {
     opacity: 0,
     y: 12,
-    z: -170,
-    scale: 0.9,
     rotateX: 22,
     filter: "blur(5px)",
     transformPerspective: 1100,
-    transformOrigin: "50% 50% -50px",
+    transformOrigin: "50% 50%",
   },
   vehicles: {
     opacity: 0,
     x: 34,
-    z: -150,
     rotateY: -22,
     rotateZ: -1.5,
     filter: "blur(4px)",
@@ -78,11 +71,10 @@ const DESC_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   events: {
     opacity: 0,
     y: -14,
-    z: -145,
     rotateX: -36,
     filter: "blur(4px)",
     transformPerspective: 1100,
-    transformOrigin: "50% 0% -30px",
+    transformOrigin: "50% 0%",
   },
 };
 
@@ -119,7 +111,7 @@ export function HeroSupporting({
 
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // 3D depth entrance for uppercase pillars tailored to chapter motion
+        // 3D depth entrance for uppercase pillars tailored to chapter motion at full size
         if (chars.length) {
           tl.fromTo(
             chars,
@@ -128,8 +120,6 @@ export function HeroSupporting({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 20,
-              scale: 1,
               rotateX: 0,
               rotateY: 0,
               filter: "blur(0px)",
@@ -141,7 +131,7 @@ export function HeroSupporting({
           );
         }
 
-        // 3D screen-depth reveal for description
+        // 3D screen-depth reveal for description at full size
         if (desc) {
           tl.fromTo(
             desc,
@@ -150,8 +140,6 @@ export function HeroSupporting({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 22,
-              scale: 1,
               rotateX: 0,
               rotateY: 0,
               rotateZ: 0,
@@ -163,12 +151,12 @@ export function HeroSupporting({
           );
         }
 
-        // Highlighted words emerge forward slightly after body copy + single warm golden light gleam
+        // Highlighted words emerge slightly after body copy + single warm golden light gleam
         if (highlights.length) {
           tl.fromTo(
             highlights,
-            { opacity: 0.35, z: -24, scale: 0.94, transformPerspective: 1100 },
-            { opacity: 1, z: 12, scale: 1, duration: 0.5, stagger: 0.12 },
+            { opacity: 0.35 },
+            { opacity: 1, duration: 0.5, stagger: 0.12 },
             descDelay + 0.18,
           );
           tl.fromTo(
