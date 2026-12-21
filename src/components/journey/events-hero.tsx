@@ -43,7 +43,6 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
         const momentSweep = root.querySelector<HTMLElement>(".gj-eh-moments-sweep");
         const scriptWrap = root.querySelector<HTMLElement>(".gj-eh-script-wrap");
         const strokeText = root.querySelector<SVGTextElement>(".gj-eh-script-stroke");
-        const depthText = root.querySelector<SVGTextElement>(".gj-eh-script-depth");
         const fillText = root.querySelector<SVGTextElement>(".gj-eh-script-fill");
         const writeClipRect = root.querySelector<SVGRectElement>(".gj-eh-write-rect");
         const sheenGrad = root.querySelector<SVGLinearGradientElement>(`#gj-eh-sheen-${uid}`);
@@ -119,7 +118,6 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               rotateX: (i: number) => (i % 2 === 0 ? -82 : 82),
               rotateZ: (i: number) => (i % 2 === 0 ? -6 : 6),
               scale: 0.62,
-              filter: "blur(5px)",
               transformPerspective: 1100,
               transformOrigin: "50% 50% -42px",
             },
@@ -129,11 +127,9 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               rotateX: 0,
               rotateZ: 0,
               scale: 1,
-              filter: "blur(0px)",
               duration: 0.9,
               stagger: { each: 0.045, from: "center" },
               ease: "back.out(1.3)",
-              clearProps: "filter",
             },
             0.1,
           );
@@ -160,7 +156,6 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               rotateX: -54,
               rotateY: 22,
               rotateZ: 3,
-              filter: "blur(4px)",
               transformPerspective: 1100,
               transformOrigin: "50% 18% -140px",
             },
@@ -171,10 +166,8 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               rotateX: 0,
               rotateY: 0,
               rotateZ: 0,
-              filter: "blur(0px)",
               duration: 1.06,
               ease: "power3.out",
-              clearProps: "filter",
             },
             0.36,
           );
@@ -196,13 +189,10 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
           );
         }
         if (fillText) {
-          tl.fromTo(fillText, { opacity: 0.18 }, { opacity: 1, duration: 0.58 }, 1.15);
-        }
-        if (depthText) {
-          tl.fromTo(depthText, { opacity: 0 }, { opacity: 0.9, duration: 0.56 }, 1.24);
+          tl.fromTo(fillText, { opacity: 0.28 }, { opacity: 1, duration: 0.58 }, 1.15);
         }
         if (strokeText) {
-          tl.to(strokeText, { opacity: 0.32, duration: 0.45 }, 1.56);
+          tl.to(strokeText, { opacity: 0, duration: 0.35, ease: "power2.out" }, 1.56);
         }
         if (sheenGrad && sheenText) {
           tl.fromTo(sheenText, { opacity: 0 }, { opacity: 0.9, duration: 0.18 }, 1.58);
@@ -293,7 +283,6 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
         <span className="gj-eh-moments" aria-label="Moments">
           {"Moments".split("").map((ch, idx) => (
             <span key={idx} className="gj-eh-char" aria-hidden="true">
-              <span className="gj-3d-back">{ch}</span>
               <span className="gj-3d-face">{ch}</span>
             </span>
           ))}
@@ -331,25 +320,9 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               <clipPath id={`gj-eh-write-clip-${uid}`}>
                 <rect className="gj-eh-write-rect" x="0" y="0" width="740" height="154" />
               </clipPath>
-              <filter id={`gj-eh-shadow-${uid}`} x="-10%" y="-20%" width="120%" height="150%">
-                <feDropShadow dx="0" dy="3.5" stdDeviation="4.5" floodColor="#040a06" floodOpacity="0.62" />
-              </filter>
             </defs>
 
-            {/* Deeper 3D extrusion bevel */}
-            <text
-              className="gj-eh-script-text gj-eh-script-depth"
-              x="6"
-              y="104"
-              dx="2.6"
-              dy="4.2"
-              fill="#221402"
-              clipPath={`url(#gj-eh-write-clip-${uid})`}
-            >
-              Made Timeless.
-            </text>
-
-            {/* Golden calligraphy pen stroke-drawing layer */}
+            {/* Golden calligraphy pen stroke-drawing layer (clipped & faded out cleanly once filled) */}
             <text
               className="gj-eh-script-text gj-eh-script-stroke"
               x="6"
@@ -359,11 +332,12 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               strokeWidth="1.45"
               strokeLinecap="round"
               strokeLinejoin="round"
+              clipPath={`url(#gj-eh-write-clip-${uid})`}
             >
               Made Timeless.
             </text>
 
-            {/* Metallic champagne-gold gradient fill with delicate edge highlight */}
+            {/* Crisp metallic champagne-gold gradient fill (no blurred drop-shadow or duplicate offset copy) */}
             <text
               className="gj-eh-script-text gj-eh-script-fill"
               x="6"
@@ -371,7 +345,6 @@ export function EventsHero({ paused, onAction }: EventsHeroProps) {
               fill={`url(#gj-eh-gold-metal-${uid})`}
               stroke="rgba(255, 245, 200, 0.35)"
               strokeWidth="0.4"
-              filter={`url(#gj-eh-shadow-${uid})`}
               clipPath={`url(#gj-eh-write-clip-${uid})`}
             >
               Made Timeless.

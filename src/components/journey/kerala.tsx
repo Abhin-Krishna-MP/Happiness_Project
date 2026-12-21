@@ -23,6 +23,38 @@ function prototypeMesh(scene: T.Group, name: string) {
   return mesh;
 }
 
+// Reception venue clear zone (drapery poles x in [-8, 9], tables, stage x in [-3.8, 8.6], d up to stage back wall).
+function inVenue(x: number, z: number) {
+  return x > -11.5 && x < 15.8 && z > -104.8 && z < -74.5;
+}
+
+// Strip only the triangles of a merged plant cutout mesh whose centroid falls inside the venue clear zone.
+function stripVenueCutouts(source: T.Mesh) {
+  const src = source.geometry;
+  const idx = src.getIndex();
+  const pos = src.getAttribute("position");
+  if (!idx || !pos) return src;
+  const mw = source.matrixWorld;
+  const a = new T.Vector3();
+  const b = new T.Vector3();
+  const c = new T.Vector3();
+  const kept: number[] = [];
+  for (let i = 0; i < idx.count; i += 3) {
+    const i0 = idx.getX(i);
+    const i1 = idx.getX(i + 1);
+    const i2 = idx.getX(i + 2);
+    a.fromBufferAttribute(pos, i0).applyMatrix4(mw);
+    b.fromBufferAttribute(pos, i1).applyMatrix4(mw);
+    c.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+    const cx = (a.x + b.x + c.x) / 3;
+    const cz = (a.z + b.z + c.z) / 3;
+    if (!inVenue(cx, cz)) kept.push(i0, i1, i2);
+  }
+  const geo = src.clone();
+  geo.setIndex(kept);
+  return geo;
+}
+
 function forest(near: T.Group, low: T.Group, layout: string, atlas: T.Texture, cliff: T.Texture, software: boolean) {
   const breeze = { value: 0 };
   const material = new T.MeshBasicMaterial({
@@ -83,7 +115,13 @@ function forest(near: T.Group, low: T.Group, layout: string, atlas: T.Texture, c
     }
     const high = batch(near, name);
     const far = transition ? batch(low, name + "Low") : null;
-    const items = rows.filter((r, i) => r[2] <= -3.5 && (!software || (
+    const items = rows.filter((r, i) => r[2] <= -3.5 && !(
+      // Keep the entire reception venue (tent, tables, lawn, and stage) clear of trees, palms, bananas, and bushes.
+      name !== "Boulder" && name !== "Litter" && inVenue(r[0], r[2])
+    ) && !(
+      // Keep the wedding stage arch, sofa, and wing walls clear of intruding rear trunks/foliage.
+      (name === "Canopy" || name === "Shrub") && r[0] > -4.8 && r[0] < 9.6 && r[2] > -107.0 && r[2] < -98.0
+    ) && (!software || (
       name === "Canopy" ? i % 5 === 0 : name === "Shrub" ? i % 3 === 0 : name === "Vine" || name === "Fern" ? i % 2 === 0 : true
     ))).map(([x, y, z, rotation, scale, stretch, value]) => {
       dummy.position.set(x, y, z);
@@ -151,9 +189,15 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
       map.flipY = false;
       map.colorSpace = T.SRGBColorSpace;
       map.needsUpdate = true;
-      return { mesh: prototypeMesh(terrain.scene, id), map };
+      const mesh = prototypeMesh(terrain.scene, id);
+      return { mesh, geometry: stripVenueCutouts(mesh), map };
     });
   }, [cocos, musa, terrain]);
+  useEffect(() => () => {
+    for (const { mesh, geometry } of accents) {
+      if (geometry !== mesh.geometry) geometry.dispose();
+    }
+  }, [accents]);
   const grove = useMemo(() => {
     for (const map of [atlas, earth, grass, normal, rough, blades, cliff]) {
       map.flipY = false;
@@ -172,7 +216,7 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
     }), 55);
     const place = new T.Object3D();
     for (let i = 0; i < map.count; i++) {
-      const d = i >= 48 ? 74 + (i - 48) * 3 : i < 38 ? 6 + i * 2.47 : 105 + 3 * Math.sin(i);
+      const d = i >= 48 ? 74 + (i - 48) * 3 : i < 38 ? 6 + i * 2.47 : 109 + 2 * Math.sin(i);
       const side = i % 2 ? 1 : -1;
 
       const h = 10.5 + 3.7 * Math.sin(i * 1.83);
@@ -181,7 +225,9 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
         ? roadCenter(d) + side * (laneWidth + .48 * h + 1.7 + 1.35 * Math.cos(3.76 * i))
         : (i - 43) * 5.2;
       const openSide = i < 38 && side > 0 && d > 42 && d < 77;
-      place.position.set(x + (openSide ? 7 : 0), -4.38 + h * .46 - (openSide ? 6.8 : 0), -d);
+      // Keep the road-side backdrop palm cutouts outside the reception venue canopy and stage.
+      const venueClear = i < 38 && d > 74 ? side * 9.5 : 0;
+      place.position.set(x + (openSide ? 7 : 0) + venueClear, -4.38 + h * .46 - (openSide ? 6.8 : 0), -d);
       place.rotation.y = -.46 * side;
       place.scale.set(side * h * .84, h, 1);
       place.updateMatrix();
@@ -214,8 +260,8 @@ export function Kerala({ rig, software }: Control & { software: boolean }) {
     <primitive object={forestGroup}>
       <primitive object={grove.group} />
       <primitive object={backdrop} />
-      {accents.map(({ mesh, map }) => (
-        <mesh key={mesh.uuid} geometry={mesh.geometry} matrix={mesh.matrixWorld} matrixAutoUpdate={false}>
+      {accents.map(({ mesh, geometry, map }) => (
+        <mesh key={mesh.uuid} geometry={geometry} matrix={mesh.matrixWorld} matrixAutoUpdate={false}>
           <meshBasicMaterial map={map} alphaTest={.32} color="#e2e3d2" toneMapped={false} side={T.DoubleSide} />
         </mesh>
       ))}

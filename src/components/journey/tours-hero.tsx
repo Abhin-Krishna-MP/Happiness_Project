@@ -37,7 +37,6 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
       const chars = root.querySelectorAll<HTMLElement>(".gj-th-char");
       const scriptWrap = root.querySelector<HTMLElement>(".gj-th-script-wrap");
       const strokeText = root.querySelector<SVGTextElement>(".gj-th-script-stroke");
-      const depthText = root.querySelector<SVGTextElement>(".gj-th-script-depth");
       const fillText = root.querySelector<SVGTextElement>(".gj-th-script-fill");
       const writeClipRect = root.querySelector<SVGRectElement>(".gj-th-write-rect");
       const sheenGrad = root.querySelector<SVGLinearGradientElement>(`#gj-th-sheen-${uid}`);
@@ -73,7 +72,6 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             z: -220,
             scale: 0.72,
             letterSpacing: "0.48em",
-            filter: "blur(5px)",
             transformPerspective: 1100,
           },
           {
@@ -81,9 +79,7 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             z: 18,
             scale: 1,
             letterSpacing: "0.28em",
-            filter: "blur(0px)",
             duration: 0.65,
-            clearProps: "filter",
           },
           0.04,
         );
@@ -107,7 +103,6 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             scale: 0.58,
             rotateX: 30,
             rotateY: (i: number) => (i - mid) * 20,
-            filter: "blur(3px)",
             transformPerspective: 1000,
             transformOrigin: "50% 50% -40px",
           },
@@ -118,11 +113,9 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             scale: 1,
             rotateX: 0,
             rotateY: 0,
-            filter: "blur(0px)",
             duration: 0.86,
             stagger: { each: 0.036, from: "center" },
             ease: "back.out(1.45)",
-            clearProps: "filter",
           },
           0.06,
         );
@@ -139,7 +132,6 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             scale: 0.76,
             rotateX: 68,
             rotateY: -10,
-            filter: "blur(3px)",
             transformPerspective: 1000,
             transformOrigin: "50% 75% -120px",
           },
@@ -149,10 +141,8 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             scale: 1,
             rotateX: 0,
             rotateY: 0,
-            filter: "blur(0px)",
             duration: 0.98,
             ease: "power3.out",
-            clearProps: "filter",
           },
           0.18,
         );
@@ -176,13 +166,10 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
         );
       }
       if (fillText) {
-        tl.fromTo(fillText, { opacity: 0.18 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 0.72);
-      }
-      if (depthText) {
-        tl.fromTo(depthText, { opacity: 0 }, { opacity: 0.85, duration: 0.55 }, 0.82);
+        tl.fromTo(fillText, { opacity: 0.28 }, { opacity: 1, duration: 0.55, ease: "power2.out" }, 0.72);
       }
       if (strokeText) {
-        tl.to(strokeText, { opacity: 0.35, duration: 0.45 }, 1.15);
+        tl.to(strokeText, { opacity: 0, duration: 0.35, ease: "power2.out" }, 1.15);
       }
 
       // Subtle travelling golden light reflection across script
@@ -287,7 +274,6 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
             <span key={word} className="gj-th-word" aria-hidden="true">
               {word.split("").map((ch, cIdx) => (
                 <span key={`${wIdx}-${cIdx}`} className="gj-th-char">
-                  <span className="gj-3d-back">{ch}</span>
                   <span className="gj-3d-face">{ch}</span>
                 </span>
               ))}
@@ -327,45 +313,29 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
               <clipPath id={`gj-th-write-clip-${uid}`}>
                 <rect className="gj-th-write-rect" x="0" y="0" width="700" height="150" />
               </clipPath>
-              <filter id={`gj-th-shadow-${uid}`} x="-10%" y="-20%" width="120%" height="150%">
-                <feDropShadow dx="0" dy="3.5" stdDeviation="4.5" floodColor="#040a06" floodOpacity="0.62" />
-              </filter>
             </defs>
 
-            {/* Deeper 3D extrusion bevel stack */}
-            <text
-              className="gj-th-script-text gj-th-script-depth"
-              x="4"
-              y="102"
-              dx="2.6"
-              dy="4.2"
-              fill="#221402"
-              clipPath={`url(#gj-th-write-clip-${uid})`}
-            >
-              Perfect Getaway
-            </text>
-
-            {/* Golden pen calligraphic stroke-drawing layer */}
+            {/* Golden pen calligraphic stroke-drawing layer (clipped & faded out cleanly once filled) */}
             <text
               className="gj-th-script-text gj-th-script-stroke"
               x="4"
               y="102"
               fill="none"
               stroke="#f7df94"
-              strokeWidth="1.65"
+              strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
+              clipPath={`url(#gj-th-write-clip-${uid})`}
             >
               Perfect Getaway
             </text>
 
-            {/* Metallic champagne-gold gradient fill */}
+            {/* Crisp metallic champagne-gold gradient fill (no blurred drop-shadow or duplicate offset copy) */}
             <text
               className="gj-th-script-text gj-th-script-fill"
               x="4"
               y="102"
               fill={`url(#gj-th-gold-metal-${uid})`}
-              filter={`url(#gj-th-shadow-${uid})`}
               clipPath={`url(#gj-th-write-clip-${uid})`}
             >
               Perfect Getaway

@@ -300,8 +300,12 @@ export function Coach({ rig }: Control) {
   );
 }
 
+type PlacementRow = [number, number, number, number, number];
 type ReceptionPlan = {
-  placements: Record<string, [number, number, number, number, number][]>;
+  placements: Record<string, PlacementRow[]>;
+  centerpieces?: PlacementRow[];
+  chairs?: PlacementRow[];
+  stage?: PlacementRow;
   lights: [number, number, number, number][];
 };
 
@@ -311,17 +315,90 @@ function assembleGarden(source: T.Group, plan: ReceptionPlan, grass: T.Texture) 
   const group = new T.Group();
   const transform = new T.Matrix4();
   source.updateMatrixWorld(true);
+  // Ensure the lawn turf repeats seamlessly across the full event floor (fixes ClampToEdge vertical stripe stretching).
+  grass.wrapS = grass.wrapT = T.RepeatWrapping;
+  grass.flipY = false;
+  grass.colorSpace = T.SRGBColorSpace;
+  grass.anisotropy = 4;
+  grass.needsUpdate = true;
   for (const [name, rows] of Object.entries(plan.placements)) {
+    if (name === "Lawn") {
+      // Unified seamless turf floor covering the entire event venue from tree line to tree line
+      // (x in [-15, 21], d in [-2.5, 31.0]) with exact garden.py table shadows & warm lantern spill.
+      const material = new T.MeshBasicMaterial({
+        vertexColors: true,
+        side: T.DoubleSide,
+        toneMapped: false,
+        map: grass,
+        color: new T.Color(0.86, 0.94, 0.72),
+      });
+      const nx = 144;
+      const ny = 134;
+      const pos: number[] = [];
+      const uvs: number[] = [];
+      const cols: number[] = [];
+      const idx: number[] = [];
+      const c = new T.Color();
+      for (let j = 0; j <= ny; j++) {
+        const d = -2.5 + (33.5 * j) / ny;
+        for (let i = 0; i <= nx; i++) {
+          const x = -15 + (36 * i) / nx;
+          const light = 0.71 + 0.12 * Math.sin(d * 3.8 + x) + 0.18 * Math.sin(x * 3.2 + d * 1.7) + 0.23 * Math.sin(0.56 * x + 0.4 * d);
+          let shadow = light;
+          for (const [u, v] of plan.placements.Banquet) {
+            shadow *= 1 - 0.92 * Math.exp(-((x - u) ** 2 + (d - v) ** 2) * 0.58);
+          }
+          let warm = 0;
+          for (const [u, v] of plan.placements.Lantern) {
+            warm += Math.exp(-((x - u) ** 2 + (d - v) ** 2) * 8);
+          }
+          const edge = Math.min(
+            1,
+            1 - 0.34 * Math.max(0, (Math.abs(x - 2.5) - 10.5) / 8),
+            1 - 0.30 * Math.max(0, (d - 24.5) / 6.5),
+          );
+          shadow *= Math.max(0.55, edge);
+          c.setRGB(
+            Math.min(1, 0.66 * shadow + warm),
+            Math.min(1, shadow + 0.59 * warm),
+            Math.max(0, 0.31 * shadow + warm * 0.16),
+            T.SRGBColorSpace,
+          );
+          pos.push(x, 0, -d);
+          uvs.push(x * 0.245, 1 - d * 0.245);
+          cols.push(c.r, c.g, c.b);
+        }
+      }
+      const stride = nx + 1;
+      for (let j = 0; j < ny; j++) {
+        const dMid = -2.5 + (33.5 * (j + 0.5)) / ny;
+        const aisleX = 0.83 + 0.07 * dMid;
+        for (let i = 0; i < nx; i++) {
+          const xMid = -15 + (36 * (i + 0.5)) / nx;
+          // Skip turf triangles strictly inside the red carpet footprint (from where lanterns start at d=6.26 to stage step).
+          if (dMid > 6.32 && dMid < 20.55 && Math.abs(xMid - aisleX) < 1.66) continue;
+          const a = j * stride + i;
+          idx.push(a, a + 1, a + stride + 1, a, a + stride + 1, a + stride);
+        }
+      }
+      const lawnGeo = new T.BufferGeometry();
+      lawnGeo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      lawnGeo.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2));
+      lawnGeo.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
+      lawnGeo.setIndex(idx);
+      const lawnMesh = new T.Mesh(lawnGeo, material);
+      lawnMesh.name = "Lawn";
+      group.add(lawnMesh);
+      continue;
+    }
     const part = source.getObjectByName(name)?.getObjectByProperty("isMesh", true) as T.Mesh;
     const shared = { vertexColors: true, side: T.DoubleSide, toneMapped: false };
-    const material = name === "Lawn"
-      ? new T.MeshBasicMaterial({ ...shared, map: grass, color: new T.Color(1.32, 1.45, 1.03) })
-      : name === "Drapery" || name === "Firelight"
-        ? new T.MeshBasicMaterial({ ...shared, color: name === "Firelight" ? new T.Color(2, 1.7, 1.7) : 0xffffff })
-        : new T.MeshStandardMaterial({
-          ...shared, roughness: name === "Lantern" ? .28 : .64, metalness: name === "Lantern" ? .42 : .06,
-          color: new T.Color(1.13, 1.1, 1.03),
-        });
+    const material = name === "Drapery" || name === "Firelight"
+      ? new T.MeshBasicMaterial({ ...shared, color: name === "Firelight" ? new T.Color(2, 1.7, 1.7) : 0xffffff })
+      : new T.MeshStandardMaterial({
+        ...shared, roughness: name === "Lantern" ? .28 : .64, metalness: name === "Lantern" ? .42 : .06,
+        color: new T.Color(1.13, 1.1, 1.03),
+      });
     const batch = new T.InstancedMesh(part.geometry, material, rows.length);
     batch.name = name;
     rows.forEach(([x, depth, height, angle, scale], i) => {
@@ -334,12 +411,622 @@ function assembleGarden(source: T.Group, plan: ReceptionPlan, grass: T.Texture) 
   return group;
 }
 
+// Instanced banquet centerpieces (decorative_set3.FBX optimized in centerpiece.py).
+function assembleCenterpieces(source: T.Group, rows: PlacementRow[]) {
+  const group = new T.Group();
+  const transform = new T.Matrix4();
+  source.updateMatrixWorld(true);
+  const specs: Record<string, () => T.Material> = {
+    Holder: () => new T.MeshStandardMaterial({
+      color: "#e6b868",
+      emissive: "#6e4b16",
+      emissiveIntensity: 0.28,
+      metalness: 0.86,
+      roughness: 0.24,
+      envMapIntensity: 1.6,
+      side: T.DoubleSide,
+    }),
+    Wax: () => new T.MeshStandardMaterial({
+      color: "#fbf5ea",
+      emissive: "#ffdca6",
+      emissiveIntensity: 0.34,
+      roughness: 0.44,
+      metalness: 0.0,
+    }),
+    Wick: () => new T.MeshStandardMaterial({
+      color: "#1c1612",
+      roughness: 0.92,
+    }),
+    Flame: () => new T.MeshBasicMaterial({
+      color: new T.Color(3.0, 1.95, 0.82),
+      toneMapped: false,
+    }),
+    Petals: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.56,
+      metalness: 0.02,
+      emissive: "#ffe4c4",
+      emissiveIntensity: 0.24,
+      color: new T.Color(1.26, 1.22, 1.14),
+      side: T.DoubleSide,
+    }),
+    Foliage: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.58,
+      metalness: 0.02,
+      emissive: "#354b32",
+      emissiveIntensity: 0.30,
+      color: new T.Color(1.56, 1.66, 1.50),
+      side: T.DoubleSide,
+    }),
+    Stems: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.64,
+      metalness: 0.02,
+      emissive: "#283a1d",
+      emissiveIntensity: 0.24,
+      color: new T.Color(1.36, 1.44, 1.28),
+      side: T.DoubleSide,
+    }),
+    Water: () => new T.MeshPhysicalMaterial({
+      color: "#cfe6ee",
+      metalness: 0.0,
+      roughness: 0.05,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+    Glass: () => new T.MeshPhysicalMaterial({
+      color: "#f8fcff",
+      metalness: 0.02,
+      roughness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  };
+  for (const [name, createMaterial] of Object.entries(specs)) {
+    const node = source.getObjectByName(name);
+    const part = (node instanceof T.Mesh ? node : node?.getObjectByProperty("isMesh", true)) as T.Mesh | undefined;
+    if (!part) continue;
+    const batch = new T.InstancedMesh(part.geometry, createMaterial(), rows.length);
+    batch.name = `Centerpiece_${name}`;
+    rows.forEach(([x, depth, height, angle, scale], i) => {
+      transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
+      transform.setPosition(x, height, -depth);
+      batch.setMatrixAt(i, transform.multiply(part.matrixWorld));
+    });
+    group.add(batch);
+  }
+  return group;
+}
+
+// Instanced white draped banquet chairs (chair.FBX optimized in chair.py).
+function assembleChairs(source: T.Group, rows: PlacementRow[]) {
+  const transform = new T.Matrix4();
+  source.updateMatrixWorld(true);
+  const node = source.getObjectByName("Chair") ?? source;
+  const part = (node instanceof T.Mesh ? node : node.getObjectByProperty("isMesh", true)) as T.Mesh;
+  const material = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.78,
+    metalness: 0.0,
+    emissive: "#ffefd6",
+    emissiveIntensity: 0.24,
+    color: new T.Color(1.15, 1.09, 1.00),
+    side: T.DoubleSide,
+  });
+  const batch = new T.InstancedMesh(part.geometry, material, rows.length);
+  batch.name = "Chairs";
+  rows.forEach(([x, depth, height, angle, scale], i) => {
+    transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
+    transform.setPosition(x, height, -depth);
+    batch.setMatrixAt(i, transform.multiply(part.matrixWorld));
+  });
+  return batch;
+}
+
+type StageFlowerPlan = {
+  parts: Record<string, { role: string; matrices: number[][] }>;
+};
+
+type StageTextures = {
+  centerNormal: T.Texture;
+  centerRough: T.Texture;
+  wingNormal: T.Texture;
+  wingRough: T.Texture;
+  marbleNormal: T.Texture;
+  marbleRough: T.Texture;
+  flowerWhite: T.Texture;
+  flowerRose: T.Texture;
+  flowerLeaf: T.Texture;
+  flowerLeafSpec: T.Texture;
+  flowerStem: T.Texture;
+};
+
+// White-and-burgundy wedding stage + matching instanced floral garlands (127 instances from 4 deduplicated prototypes)
+// wired with the packed PBR Normal/Roughness maps and flower diffuse/specular WebP textures.
+function assembleStage(
+  source: T.Group,
+  row: PlacementRow,
+  tex: StageTextures,
+  flowerSource?: T.Group,
+  flowerPlan?: StageFlowerPlan,
+) {
+  const [x, depth, height, angle, scale] = row;
+  const group = new T.Group();
+  group.name = "WeddingStage";
+  group.position.set(x, height, -depth);
+  group.rotation.y = angle;
+  group.scale.setScalar(scale);
+
+  for (const map of [tex.centerNormal, tex.centerRough, tex.wingNormal, tex.wingRough, tex.marbleNormal, tex.marbleRough, tex.flowerLeafSpec]) {
+    map.flipY = false;
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.colorSpace = T.NoColorSpace;
+    map.needsUpdate = true;
+  }
+  for (const map of [tex.flowerWhite, tex.flowerRose, tex.flowerLeaf, tex.flowerStem]) {
+    map.flipY = false;
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.colorSpace = T.SRGBColorSpace;
+    map.needsUpdate = true;
+  }
+
+  const specs: Record<string, () => T.Material> = {
+    Deck: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      normalMap: tex.marbleNormal,
+      normalScale: new T.Vector2(0.45, 0.45),
+      roughnessMap: tex.marbleRough,
+      roughness: 0.65,
+      metalness: 0.04,
+      emissive: "#ffe9cc",
+      emissiveIntensity: 0.16,
+      color: new T.Color(1.06, 1.02, 0.96),
+      side: T.DoubleSide,
+    }),
+    Walls: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      normalMap: tex.wingNormal,
+      normalScale: new T.Vector2(0.65, 0.65),
+      roughnessMap: tex.wingRough,
+      roughness: 0.95,
+      metalness: 0.0,
+      emissive: "#dce8d6",
+      emissiveIntensity: 0.22,
+      color: new T.Color(1.08, 1.12, 1.06),
+      side: T.DoubleSide,
+    }),
+    Curtains: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      normalMap: tex.centerNormal,
+      normalScale: new T.Vector2(0.65, 0.65),
+      roughnessMap: tex.centerRough,
+      roughness: 0.95,
+      metalness: 0.0,
+      emissive: "#f5ead6",
+      emissiveIntensity: 0.24,
+      color: new T.Color(1.12, 1.09, 1.04),
+      side: T.DoubleSide,
+    }),
+    // Pleated stage curtains in all 5 arches (#601b25 deep burgundy velvet).
+    Sage: () => new T.MeshStandardMaterial({
+      vertexColors: false,
+      color: "#601b25",
+      emissive: "#380d14",
+      emissiveIntensity: 0.36,
+      roughness: 0.62,
+      metalness: 0.04,
+      side: T.DoubleSide,
+    }),
+    Gold: () => new T.MeshStandardMaterial({
+      color: "#d4b77b",
+      emissive: "#785820",
+      emissiveIntensity: 0.34,
+      metalness: 0.72,
+      roughness: 0.22,
+      envMapIntensity: 1.6,
+      side: T.DoubleSide,
+    }),
+    Sofa: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.52,
+      metalness: 0.02,
+      emissive: "#fff0d6",
+      emissiveIntensity: 0.28,
+      color: new T.Color(1.16, 1.12, 1.06),
+      side: T.DoubleSide,
+    }),
+    // Exact Maya aiStandardSurface8: [0.933, 0.778, 0.414], metalness 0.90, roughness 0.155
+    HeroArch: () => new T.MeshPhysicalMaterial({
+      color: "#eec66a",
+      emissive: "#9c6d1b",
+      emissiveIntensity: 0.38,
+      metalness: 0.90,
+      roughness: 0.16,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.04,
+      envMapIntensity: 1.9,
+      side: T.DoubleSide,
+    }),
+  };
+
+  source.updateMatrixWorld(true);
+  for (const [name, createMaterial] of Object.entries(specs)) {
+    const node = source.getObjectByName(name);
+    const part = (node instanceof T.Mesh ? node : node?.getObjectByProperty("isMesh", true)) as T.Mesh | undefined;
+    if (!part) continue;
+    const mesh = new T.Mesh(part.geometry, createMaterial());
+    mesh.name = `Stage_${name}`;
+    mesh.applyMatrix4(part.matrixWorld);
+    group.add(mesh);
+  }
+
+  if (flowerSource && flowerPlan) {
+    flowerSource.updateMatrixWorld(true);
+    const flowerSpecs: Record<string, () => T.Material> = {
+      White: () => new T.MeshStandardMaterial({
+        map: tex.flowerWhite,
+        color: new T.Color(1.12, 1.10, 1.06),
+        emissive: "#fff0d6",
+        emissiveIntensity: 0.26,
+        roughness: 0.56,
+        metalness: 0.0,
+        side: T.DoubleSide,
+      }),
+      Blush: () => new T.MeshStandardMaterial({
+        map: tex.flowerRose,
+        color: new T.Color(1.08, 1.02, 1.04),
+        emissive: "#c86c7a",
+        emissiveIntensity: 0.16,
+        roughness: 0.54,
+        metalness: 0.0,
+        side: T.DoubleSide,
+      }),
+      Leaf: () => new T.MeshStandardMaterial({
+        map: tex.flowerLeaf,
+        roughnessMap: tex.flowerLeafSpec,
+        color: new T.Color(1.22, 1.28, 1.16),
+        emissive: "#283c20",
+        emissiveIntensity: 0.22,
+        roughness: 0.72,
+        metalness: 0.0,
+        side: T.DoubleSide,
+      }),
+      Stem: () => new T.MeshStandardMaterial({
+        map: tex.flowerStem,
+        color: new T.Color(1.10, 1.08, 1.04),
+        emissive: "#26211a",
+        emissiveIntensity: 0.14,
+        roughness: 0.76,
+        metalness: 0.0,
+        side: T.DoubleSide,
+      }),
+      Urn: () => new T.MeshStandardMaterial({
+        color: "#f4efe6",
+        emissive: "#ffe9cb",
+        emissiveIntensity: 0.18,
+        roughness: 0.42,
+        metalness: 0.04,
+        side: T.DoubleSide,
+      }),
+    };
+    const mat4 = new T.Matrix4();
+    for (const [partName, { role, matrices }] of Object.entries(flowerPlan.parts)) {
+      const node = flowerSource.getObjectByName(partName);
+      const part = (node instanceof T.Mesh ? node : node?.getObjectByProperty("isMesh", true)) as T.Mesh | undefined;
+      if (!part || !matrices.length) continue;
+      const createMat = flowerSpecs[role] ?? flowerSpecs.White;
+      const batch = new T.InstancedMesh(part.geometry, createMat(), matrices.length);
+      batch.name = `StageFlower_${partName}`;
+      matrices.forEach((arr, i) => {
+        mat4.fromArray(arr);
+        batch.setMatrixAt(i, mat4.multiply(part.matrixWorld));
+      });
+      group.add(batch);
+    }
+  }
+
+  return group;
+}
+
+// Plush textured velvet red carpet runner (from red-carpet.zip: alfombra_terciopelo.fbx) spanning the
+// inner aisle from where the brass lanterns start (d = 6.26) to the curved marble stage step (d = 20.68).
+function assembleRedCarpet(albedo: T.Texture, normal: T.Texture, rough: T.Texture, lanterns: PlacementRow[]) {
+  for (const map of [albedo, normal, rough]) {
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.anisotropy = 4;
+    map.repeat.set(2.8, 11.5);
+    map.colorSpace = map === albedo ? T.SRGBColorSpace : T.NoColorSpace;
+    map.needsUpdate = true;
+  }
+  const width = 3.52;
+  const dStart = 6.26;
+  const dEnd = 20.68;
+  const length = dEnd - dStart;
+  const height = 0.026;
+  const dMid = (dStart + dEnd) * 0.5;
+  const xMid = 0.83 + 0.07 * dMid;
+  const angle = -Math.atan(0.07);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const geo = new T.BoxGeometry(width, height, length, 24, 1, 72);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const tmp = new T.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const lx = pos.getX(i);
+    const lz = pos.getZ(i);
+    const wx = xMid + lx * cos + lz * sin;
+    const wz = -dMid - lx * sin + lz * cos;
+    const wd = -wz;
+    const sideDist = width * 0.5 - Math.abs(lx);
+    const endDist = Math.min(wd - dStart, dEnd - wd);
+    const edgeAO = 0.72 + 0.28 * Math.min(1, sideDist / 0.22) * Math.min(1, endDist / 0.18);
+    const centerWear = 0.90 + 0.10 * Math.min(1, Math.abs(lx) / 1.1);
+    let spill = 0;
+    for (const [lu, ld] of lanterns) {
+      const dist2 = (wx - lu) ** 2 + (wd - ld) ** 2;
+      spill += Math.exp(-dist2 * 1.45);
+    }
+    spill = Math.min(0.65, spill);
+    const shade = edgeAO * centerWear;
+    tmp.setRGB(
+      Math.min(1, shade * 0.98 + spill * 0.48),
+      Math.min(1, shade * 0.94 + spill * 0.30),
+      Math.min(1, shade * 0.92 + spill * 0.10),
+    );
+    colors[i * 3] = tmp.r;
+    colors[i * 3 + 1] = tmp.g;
+    colors[i * 3 + 2] = tmp.b;
+  }
+  geo.setAttribute("color", new T.BufferAttribute(colors, 3));
+  const mat = new T.MeshPhysicalMaterial({
+    map: albedo,
+    normalMap: normal,
+    normalScale: new T.Vector2(2.2, 2.2),
+    roughnessMap: rough,
+    roughness: 1.0,
+    metalness: 0.0,
+    sheen: 0.22,
+    sheenColor: new T.Color("#7d1822"),
+    sheenRoughness: 0.90,
+    vertexColors: true,
+    color: new T.Color(0.58, 0.16, 0.18),
+    emissive: new T.Color("#220305"),
+    emissiveIntensity: 0.04,
+  });
+  const mesh = new T.Mesh(geo, mat);
+  mesh.name = "RedCarpet";
+  mesh.position.set(xMid, height * 0.5 + 0.002, -dMid);
+  mesh.rotation.y = angle;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// Luxury multi-layer 3D wedding reception canopy (from build_reception_canopy.py / reception_canopy.blend).
+function assembleCanopy(source: T.Group) {
+  const group = new T.Group();
+  group.name = "ReceptionCanopy";
+  group.position.set(1.75, 0.0, -13.0);
+  group.rotation.y = -Math.atan(0.07);
+  group.scale.set(0.94, 1.06, 0.94);
+
+  const specs: Record<string, () => T.Material> = {
+    Fabric_OuterDrape: () => new T.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.62,
+      metalness: 0.0,
+      sheen: 0.45,
+      sheenColor: new T.Color("#ffe5bd"),
+      sheenRoughness: 0.68,
+      emissive: new T.Color("#ffcf91"),
+      emissiveIntensity: 0.42,
+      color: new T.Color(1.06, 1.00, 0.90),
+      side: T.DoubleSide,
+    }),
+    Fabric_InnerSwags: () => new T.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.54,
+      metalness: 0.0,
+      sheen: 0.52,
+      sheenColor: new T.Color("#ffdca6"),
+      sheenRoughness: 0.60,
+      emissive: new T.Color("#ffbe73"),
+      emissiveIntensity: 0.44,
+      color: new T.Color(1.08, 0.98, 0.85),
+      side: T.DoubleSide,
+    }),
+    Metal_Frame: () => new T.MeshStandardMaterial({
+      color: "#d4a64a",
+      emissive: "#6b4714",
+      emissiveIntensity: 0.24,
+      metalness: 0.86,
+      roughness: 0.26,
+      envMapIntensity: 1.5,
+      side: T.DoubleSide,
+    }),
+    Poles_Support: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      color: new T.Color(1.12, 1.02, 0.84),
+      emissive: "#5e3e12",
+      emissiveIntensity: 0.24,
+      metalness: 0.78,
+      roughness: 0.28,
+      envMapIntensity: 1.5,
+    }),
+    Lights_LEDStrip: () => new T.MeshBasicMaterial({
+      color: new T.Color(2.4, 1.55, 0.56),
+      toneMapped: false,
+    }),
+    Lights_StringBulbs: () => new T.MeshBasicMaterial({
+      color: new T.Color(2.8, 2.05, 0.98),
+      toneMapped: false,
+    }),
+    Chandelier_Rings: () => new T.MeshBasicMaterial({
+      color: new T.Color(2.6, 1.75, 0.62),
+      toneMapped: false,
+    }),
+    Chandelier_Greenery: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.68,
+      metalness: 0.0,
+      emissive: "#1f3213",
+      emissiveIntensity: 0.26,
+      color: new T.Color(1.18, 1.24, 1.08),
+      side: T.DoubleSide,
+    }),
+    Chandelier_Flowers: () => new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.52,
+      metalness: 0.0,
+      emissive: "#fff0d6",
+      emissiveIntensity: 0.34,
+      color: new T.Color(1.12, 1.08, 1.00),
+      side: T.DoubleSide,
+    }),
+    Chandelier_Crystals: () => new T.MeshPhysicalMaterial({
+      color: "#fff7e8",
+      emissive: new T.Color("#ffcf75"),
+      emissiveIntensity: 0.95,
+      metalness: 0.25,
+      roughness: 0.08,
+      clearcoat: 1.0,
+      toneMapped: false,
+    }),
+  };
+
+  source.updateMatrixWorld(true);
+  for (const [name, createMat] of Object.entries(specs)) {
+    const node = source.getObjectByName(name);
+    const part = (node instanceof T.Mesh ? node : node?.getObjectByProperty("isMesh", true)) as T.Mesh | undefined;
+    if (!part) continue;
+    const mesh = new T.Mesh(part.geometry, createMat());
+    mesh.name = name;
+    mesh.applyMatrix4(part.matrixWorld);
+    group.add(mesh);
+  }
+  return group;
+}
+
+// Instanced 3D manicured grass tufts built from 24-grass.rar (Grass.blend: grass1..grass4).
+function assembleGrassLawn(source: T.Group, rows: [number, number, number, number][], bladeTex: T.Texture) {
+  bladeTex.flipY = false;
+  bladeTex.colorSpace = T.SRGBColorSpace;
+  bladeTex.needsUpdate = true;
+  source.updateMatrixWorld(true);
+  const node = source.getObjectByName("GrassClump") ?? source;
+  const part = (node instanceof T.Mesh ? node : node.getObjectByProperty("isMesh", true)) as T.Mesh;
+  const material = new T.MeshStandardMaterial({
+    map: bladeTex,
+    vertexColors: true,
+    roughness: 0.78,
+    metalness: 0.0,
+    emissive: "#233614",
+    emissiveIntensity: 0.24,
+    color: new T.Color(1.08, 1.14, 0.88),
+    side: T.DoubleSide,
+  });
+  const batch = new T.InstancedMesh(part.geometry, material, rows.length);
+  batch.name = "GrassLawnClumps";
+  const transform = new T.Matrix4();
+  const tint = new T.Color();
+  rows.forEach(([x, depth, angle, scale], i) => {
+    transform.makeRotationY(angle).scale(new T.Vector3(scale, scale, scale));
+    transform.setPosition(x, 0.0, -depth);
+    batch.setMatrixAt(i, transform.multiply(part.matrixWorld));
+    const v = 0.84 + 0.30 * ((Math.sin(x * 1.9 + depth * 1.3) + 1) * 0.5);
+    tint.setRGB(v * 0.96, v, v * 0.82);
+    batch.setColorAt(i, tint);
+  });
+  batch.instanceMatrix.needsUpdate = true;
+  if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
+  return batch;
+}
+
 export function Reception({ rig }: Control) {
   const { scene } = useLoader(GLTFLoader, "/journey/kerala/reception.glb");
+  const { scene: centerpieceScene } = useLoader(GLTFLoader, "/journey/kerala/centerpiece.glb");
+  const { scene: chairScene } = useLoader(GLTFLoader, "/journey/kerala/chair.glb");
+  const { scene: stageScene } = useLoader(GLTFLoader, "/journey/kerala/stage.glb");
+  const { scene: stageFlowerScene } = useLoader(GLTFLoader, "/journey/kerala/stage_flowers.glb");
+  const { scene: grassClumpScene } = useLoader(GLTFLoader, "/journey/kerala/grass_clump.glb");
+  const { scene: canopyScene } = useLoader(GLTFLoader, "/journey/kerala/canopy.glb");
   const raw = useLoader(T.FileLoader, "/journey/kerala/reception.json") as string;
+  const rawFlowers = useLoader(T.FileLoader, "/journey/kerala/stage_flowers.json") as string;
+  const rawGrass = useLoader(T.FileLoader, "/journey/kerala/grass_lawn.json") as string;
   const grass = useTexture("/journey/kerala/blades.webp");
+  const grassBlade = useTexture("/journey/kerala/grass_blade_1.webp");
+  const [carpetAlbedo, carpetNormal, carpetRough] = useTexture([
+    "/journey/kerala/carpet/albedo.webp",
+    "/journey/kerala/carpet/normal.webp",
+    "/journey/kerala/carpet/rough.webp",
+  ]);
+  const [
+    centerNormal,
+    centerRough,
+    wingNormal,
+    wingRough,
+    marbleNormal,
+    marbleRough,
+    flowerWhite,
+    flowerRose,
+    flowerLeaf,
+    flowerLeafSpec,
+    flowerStem,
+  ] = useTexture([
+    "/journey/kerala/stage/center_normal.webp",
+    "/journey/kerala/stage/center_rough.webp",
+    "/journey/kerala/stage/wing_normal.webp",
+    "/journey/kerala/stage/wing_rough.webp",
+    "/journey/kerala/stage/marble_normal.webp",
+    "/journey/kerala/stage/marble_rough.webp",
+    "/journey/kerala/stage/flower_white.webp",
+    "/journey/kerala/stage/flower_rose.webp",
+    "/journey/kerala/stage/flower_leaf.webp",
+    "/journey/kerala/stage/flower_leaf_spec.webp",
+    "/journey/kerala/stage/flower_stem.webp",
+  ]);
+  const stageTextures = useMemo<StageTextures>(() => ({
+    centerNormal,
+    centerRough,
+    wingNormal,
+    wingRough,
+    marbleNormal,
+    marbleRough,
+    flowerWhite,
+    flowerRose,
+    flowerLeaf,
+    flowerLeafSpec,
+    flowerStem,
+  }), [centerNormal, centerRough, wingNormal, wingRough, marbleNormal, marbleRough, flowerWhite, flowerRose, flowerLeaf, flowerLeafSpec, flowerStem]);
   const plan = useMemo(() => JSON.parse(raw) as ReceptionPlan, [raw]);
+  const flowerPlan = useMemo(() => JSON.parse(rawFlowers) as StageFlowerPlan, [rawFlowers]);
+  const grassRows = useMemo(() => JSON.parse(rawGrass) as [number, number, number, number][], [rawGrass]);
   const pieces = useMemo(() => assembleGarden(scene, plan, grass), [scene, plan, grass]);
+  const grassLawn = useMemo(() => assembleGrassLawn(grassClumpScene, grassRows, grassBlade), [grassClumpScene, grassRows, grassBlade]);
+  const redCarpet = useMemo(
+    () => assembleRedCarpet(carpetAlbedo, carpetNormal, carpetRough, plan.placements.Lantern ?? []),
+    [carpetAlbedo, carpetNormal, carpetRough, plan],
+  );
+  const canopy = useMemo(() => assembleCanopy(canopyScene), [canopyScene]);
+  const centerpieces = useMemo(
+    () => (plan.centerpieces?.length ? assembleCenterpieces(centerpieceScene, plan.centerpieces) : null),
+    [centerpieceScene, plan],
+  );
+  const chairs = useMemo(
+    () => (plan.chairs?.length ? assembleChairs(chairScene, plan.chairs) : null),
+    [chairScene, plan],
+  );
+  const stage = useMemo(
+    () => (plan.stage ? assembleStage(stageScene, plan.stage, stageTextures, stageFlowerScene, flowerPlan) : null),
+    [stageScene, plan, stageTextures, stageFlowerScene, flowerPlan],
+  );
   const garden = useRef<T.Group>(null!);
   const lamps = useRef<T.ShaderMaterial>(null!);
   const bulbs = useMemo(() => {
@@ -353,10 +1040,44 @@ export function Reception({ rig }: Control) {
       if (batch instanceof T.InstancedMesh) {
         batch.dispose();
         batch.material.dispose();
+      } else if (batch instanceof T.Mesh) {
+        batch.geometry.dispose();
+        (batch.material as T.Material).dispose();
+      }
+    }
+    if (centerpieces) {
+      for (const batch of centerpieces.children) {
+        if (batch instanceof T.InstancedMesh) {
+          batch.dispose();
+          batch.material.dispose();
+        }
+      }
+    }
+    if (chairs) {
+      chairs.dispose();
+      (chairs.material as T.Material).dispose();
+    }
+    if (stage) {
+      for (const child of stage.children) {
+        if (child instanceof T.InstancedMesh) {
+          child.dispose();
+          (child.material as T.Material).dispose();
+        } else if (child instanceof T.Mesh) {
+          (child.material as T.Material).dispose();
+        }
+      }
+    }
+    grassLawn.dispose();
+    (grassLawn.material as T.Material).dispose();
+    redCarpet.geometry.dispose();
+    (redCarpet.material as T.Material).dispose();
+    for (const child of canopy.children) {
+      if (child instanceof T.Mesh) {
+        (child.material as T.Material).dispose();
       }
     }
     bulbs.dispose();
-  }, [pieces, bulbs]);
+  }, [pieces, centerpieces, chairs, stage, grassLawn, redCarpet, canopy, bulbs]);
   useFrame(({ gl }, dt) => {
     const p = rig.current.progress;
     const show = ease(.62, .712, p);
@@ -370,6 +1091,14 @@ export function Reception({ rig }: Control) {
   return (
     <group ref={garden} position={[0, ground, -77]}>
       <primitive object={pieces} />
+      <primitive object={grassLawn} />
+      <primitive object={redCarpet} />
+      <primitive object={canopy} />
+      {centerpieces && <primitive object={centerpieces} />}
+      {chairs && <primitive object={chairs} />}
+      {stage && <primitive object={stage} />}
+      <pointLight position={[1.75, 2.8, -13.0]} intensity={42} color="#ffd794" distance={22} />
+      <pointLight position={[2.4, 3.6, -21.2]} intensity={38} color="#ffe4bc" distance={16} />
       <pointLight position={[2.87, 2.1, -15.7]} intensity={29} color="#ffcf85" distance={8} />
       <pointLight position={[3.91, 2.6, -7.56]} intensity={26} color="#ffdaab" distance={14} />
       <pointLight position={[-2.3, 2.6, -10.5]} intensity={18} color="#ffce93" distance={12} />

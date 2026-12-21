@@ -280,7 +280,6 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
         <span className="gj-vh-travel" aria-label="Travel">
           {"Travel".split("").map((ch, idx) => (
             <span key={idx} className="gj-vh-char" aria-hidden="true">
-              <span className="gj-3d-back">{ch}</span>
               <span className="gj-3d-face">{ch}</span>
             </span>
           ))}
