@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cubicPathD, evalCubicBezier, type CubicPts } from "./hero-shared";
@@ -24,7 +24,7 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/:/g, "");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
@@ -52,97 +52,60 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
       }
 
       const tl = gsap.timeline({
-        defaults: { ease: "power3.out" },
+        defaults: { ease: "power2.out" },
       });
 
-      // Motion 1 (Tours): Z-Horizon Screen Breakout & Forward Floor-Hinge Unfold
+      // Consistent-size luxury entrance (no z-zoom distortion or overshoot jerk)
       if (lines.length) {
-        tl.fromTo(
-          lines,
-          { scaleX: 0, z: -200, opacity: 0, transformPerspective: 1100 },
-          { scaleX: 1, z: 16, opacity: 1, duration: 0.56 },
-          0,
-        );
+        tl.fromTo(lines, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.5 }, 0);
       }
       if (kicker) {
         tl.fromTo(
           kicker,
-          {
-            opacity: 0,
-            z: -220,
-            scale: 0.72,
-            letterSpacing: "0.48em",
-            transformPerspective: 1100,
-          },
-          {
-            opacity: 1,
-            z: 18,
-            scale: 1,
-            letterSpacing: "0.28em",
-            duration: 0.65,
-          },
+          { opacity: 0, letterSpacing: "0.34em" },
+          { opacity: 1, letterSpacing: "0.28em", duration: 0.56 },
           0.04,
         );
       }
 
-      // "Plan Your": Dramatic radial Z-tunnel surge coming forward out of screen depth
+      // "Plan Your": Subtle 3D tilt & opacity emergence at exact 1:1 size
       if (chars.length) {
-        const mid = (chars.length - 1) / 2;
-        tl.fromTo(
-          chars,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.14, stagger: { each: 0.036, from: "center" }, ease: "power2.out" },
-          0.06,
-        );
         tl.fromTo(
           chars,
           {
-            z: -360,
-            x: (i: number) => (mid - i) * 22,
-            y: 14,
-            scale: 0.58,
-            rotateX: 30,
-            rotateY: (i: number) => (i - mid) * 20,
-            transformPerspective: 1000,
-            transformOrigin: "50% 50% -40px",
+            opacity: 0,
+            y: 8,
+            rotateX: -18,
+            transformPerspective: 1050,
+            transformOrigin: "50% 60%",
           },
           {
-            z: 36,
-            x: 0,
+            opacity: 1,
             y: 0,
-            scale: 1,
             rotateX: 0,
-            rotateY: 0,
-            duration: 0.86,
-            stagger: { each: 0.036, from: "center" },
-            ease: "back.out(1.45)",
+            duration: 0.62,
+            stagger: { each: 0.03, from: "center" },
           },
           0.06,
         );
       }
 
-      // "Perfect Getaway": Floor-hinged 3D stage rising straight forward out of screen glass
+      // "Perfect Getaway": Gentle 3D tilt settle at exact 1:1 size while golden pen writes
       if (scriptWrap) {
-        tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 0.18);
         tl.fromTo(
           scriptWrap,
           {
-            z: -320,
-            y: 30,
-            scale: 0.76,
-            rotateX: 68,
-            rotateY: -10,
-            transformPerspective: 1000,
-            transformOrigin: "50% 75% -120px",
+            opacity: 0,
+            y: 8,
+            rotateX: 14,
+            transformPerspective: 1050,
+            transformOrigin: "50% 65%",
           },
           {
-            z: 54,
+            opacity: 1,
             y: 0,
-            scale: 1,
             rotateX: 0,
-            rotateY: 0,
-            duration: 0.98,
-            ease: "power3.out",
+            duration: 0.72,
           },
           0.18,
         );
@@ -215,19 +178,6 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
               const bank = Math.sin(flight.t * Math.PI) * -4.5;
               placePlane(flight.t, bank);
             },
-            onComplete: () => {
-              // Gentle buoyant hover on inner wrapper so parent translate/rotate stays intact
-              const floatEl = plane.querySelector<SVGGElement>(".gj-th-plane-float");
-              if (floatEl && !reduced && !paused) {
-                gsap.to(floatEl, {
-                  y: -2.4,
-                  duration: 2.2,
-                  repeat: -1,
-                  yoyo: true,
-                  ease: "sine.inOut",
-                });
-              }
-            },
           },
           1.12,
         );
@@ -235,11 +185,10 @@ export function ToursHero({ paused, onAction }: ToursHeroProps) {
       if (sparkle) {
         tl.fromTo(
           sparkle,
-          { opacity: 0, scale: 0.2, transformOrigin: "center center" },
-          { opacity: 0.95, scale: 1.1, duration: 0.34, ease: "back.out(2)" },
+          { opacity: 0, scale: 0.3, transformOrigin: "center center" },
+          { opacity: 0.9, scale: 0.92, duration: 0.42, ease: "power3.out" },
           2.08,
         );
-        tl.to(sparkle, { opacity: 0.68, scale: 0.82, duration: 0.55, ease: "sine.out" }, 2.42);
       }
 
       if (reduced || paused) {

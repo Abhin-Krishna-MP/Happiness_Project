@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { gsap } from "gsap";
 import type { HeroMotionVariant } from "./hero-shared";
@@ -15,35 +15,9 @@ type GoldPillButtonProps = {
 };
 
 const CTA_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
-  tours: {
-    opacity: 0,
-    z: -190,
-    scale: 0.78,
-    rotateX: 28,
-    filter: "blur(5px)",
-    transformPerspective: 1100,
-    transformOrigin: "50% 50% -40px",
-  },
-  vehicles: {
-    opacity: 0,
-    x: -24,
-    z: -165,
-    scale: 0.88,
-    rotateY: -40,
-    filter: "blur(4px)",
-    transformPerspective: 1100,
-    transformOrigin: "18% 50% -40px",
-  },
-  events: {
-    opacity: 0,
-    y: 22,
-    z: -175,
-    scale: 0.86,
-    rotateX: -38,
-    filter: "blur(4px)",
-    transformPerspective: 1100,
-    transformOrigin: "50% 100% -40px",
-  },
+  tours: { opacity: 0, y: 8 },
+  vehicles: { opacity: 0, x: -8 },
+  events: { opacity: 0, y: 8 },
 };
 
 /** Pill CTA button with an animated SVG golden border draw, 3D Z-depth entrance, and rim sheen. */
@@ -61,7 +35,7 @@ export function GoldPillButton({
   const drawRef = useRef<SVGRectElement>(null);
   const sheenRef = useRef<SVGRectElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const wrap = wrapRef.current;
     const btn = btnRef.current;
     const svg = svgRef.current;
@@ -72,6 +46,10 @@ export function GoldPillButton({
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let borderLen = 490;
     let drawn = false;
+
+    if (!reduced && !paused && animateEntrance) {
+      gsap.set(wrap, { opacity: 0 });
+    }
 
     const syncGeometry = () => {
       const w = Math.max(140, Math.round(btn.offsetWidth));
@@ -101,7 +79,7 @@ export function GoldPillButton({
     const start = () => {
       if (cancelled) return;
       ctx = gsap.context(() => {
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
 
         if (animateEntrance) {
           tl.fromTo(
@@ -111,13 +89,11 @@ export function GoldPillButton({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 30,
+              z: 0,
               scale: 1,
               rotateX: 0,
               rotateY: 0,
-              filter: "blur(0px)",
-              duration: 0.62,
-              clearProps: "filter",
+              duration: 0.64,
             },
             delay,
           );

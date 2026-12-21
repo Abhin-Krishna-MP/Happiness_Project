@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { cubicPathD, evalCubicBezier, type CubicPts } from "./hero-shared";
 import { GoldPillButton } from "./gold-pill-button";
@@ -23,7 +23,7 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const uid = useId().replace(/:/g, "");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
@@ -31,9 +31,14 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
     let cancelled = false;
     let ctx: gsap.Context | null = null;
 
+    if (!reduced && !paused) {
+      gsap.set(root, { opacity: 0 });
+    }
+
     const start = () => {
       if (cancelled) return;
       ctx = gsap.context(() => {
+        gsap.set(root, { opacity: 1 });
         const lines = root.querySelectorAll<HTMLElement>(".gj-vh-line");
         const kickerChars = root.querySelectorAll<HTMLElement>(".gj-vh-kicker-char");
         const kickerSheen = root.querySelector<HTMLElement>(".gj-vh-kicker-sheen");
@@ -56,30 +61,18 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
           underline.style.strokeDashoffset = `${underlineLen}`;
         }
 
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
 
-        // Motion 2 (Vehicles): Aerodynamic Y-Vane Carousel Swing & Torsional Blade Turn
+        // Motion 2 (Vehicles): Consistent 1:1 Y-vane turn & oblique calligraphy glide
         if (lines.length) {
-          tl.fromTo(
-            lines,
-            { scaleX: 0, opacity: 0, z: -120, rotateY: 45, transformPerspective: 1100 },
-            { scaleX: 1, opacity: 1, z: 16, rotateY: 0, duration: 0.56 },
-            0,
-          );
+          tl.fromTo(lines, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.5 }, 0);
         }
         if (kickerChars.length) {
           tl.fromTo(
             kickerChars,
-            {
-              opacity: 0,
-              rotateY: -92,
-              z: -120,
-              x: 12,
-              transformPerspective: 1100,
-              transformOrigin: "left center",
-            },
-            { opacity: 1, rotateY: 0, z: 18, x: 0, duration: 0.48, stagger: 0.022 },
-            0.06,
+            { opacity: 0, rotateY: -36, transformPerspective: 1050, transformOrigin: "left center" },
+            { opacity: 1, rotateY: 0, duration: 0.42, stagger: 0.02 },
+            0.05,
           );
         }
         if (kickerSheen) {
@@ -92,37 +85,23 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
           tl.to(kickerSheen, { opacity: 0, duration: 0.15 }, 0.95);
         }
 
-        // "Travel": Characters pivot sharply out of edge-on Y-blades into 3D relief
+        // "Travel": Characters turn cleanly along Y-axis at exact 1:1 size
         if (travelChars.length) {
           tl.fromTo(
             travelChars,
-            { opacity: 0 },
-            { opacity: 1, duration: 0.22, stagger: 0.048, ease: "power2.out" },
-            0.08,
-          );
-          tl.fromTo(
-            travelChars,
             {
-              x: 68,
-              z: -340,
-              rotateY: 96,
-              rotateZ: -7,
-              skewY: -4,
-              filter: "blur(5px)",
+              opacity: 0,
+              x: 10,
+              rotateY: 26,
               transformPerspective: 1050,
-              transformOrigin: "0% 50% -48px",
+              transformOrigin: "left center",
             },
             {
+              opacity: 1,
               x: 0,
-              z: 38,
               rotateY: 0,
-              rotateZ: 0,
-              skewY: 0,
-              filter: "blur(0px)",
-              duration: 0.84,
-              stagger: 0.048,
-              ease: "back.out(1.25)",
-              clearProps: "filter",
+              duration: 0.62,
+              stagger: 0.04,
             },
             0.08,
           );
@@ -137,33 +116,24 @@ export function VehiclesHero({ paused, onAction }: VehiclesHeroProps) {
           tl.to(travelSweep, { opacity: 0, duration: 0.2 }, 1.12);
         }
 
-        // "Beautifully.": Oblique wing turn from deep left Z-gate into golden sculptural relief
+        // "Beautifully.": Smooth Y-axis swing into place at exact 1:1 size
         if (scriptWrap) {
-          tl.fromTo(scriptWrap, { opacity: 0 }, { opacity: 1, duration: 0.26, ease: "power2.out" }, 0.28);
           tl.fromTo(
             scriptWrap,
             {
-              x: -54,
-              z: -340,
-              scale: 0.8,
-              rotateY: -56,
-              rotateZ: -4,
-              filter: "blur(4px)",
+              opacity: 0,
+              x: -8,
+              rotateY: -14,
               transformPerspective: 1050,
-              transformOrigin: "12% 55% -150px",
+              transformOrigin: "15% 55%",
             },
             {
+              opacity: 1,
               x: 0,
-              z: 54,
-              scale: 1,
               rotateY: 0,
-              rotateZ: 0,
-              filter: "blur(0px)",
-              duration: 1.04,
-              ease: "power3.out",
-              clearProps: "filter",
+              duration: 0.76,
             },
-            0.28,
+            0.26,
           );
         }
 
