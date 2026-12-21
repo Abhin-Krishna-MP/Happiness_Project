@@ -2,7 +2,7 @@ export const chapters = [
   { id: "opening", label: "Opening", stop: 0 },
   { id: "tours", label: "Tours", stop: 0.3 },
   { id: "vehicles", label: "Vehicles", stop: 0.56 },
-  { id: "events", label: "Events", stop: 0.84 },
+  { id: "events", label: "Events", stop: 0.78 },
   { id: "closing", label: "Closing", stop: 1 },
 ] as const;
 

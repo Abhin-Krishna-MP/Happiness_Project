@@ -77,7 +77,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     loopTimer.current = window.setTimeout(() => {
       setLoopFade(false);
       loopTimer.current = null;
-    }, 760);
+    }, 900);
     requestAnimationFrame(() => {
       looping.current = false;
     });
@@ -214,8 +214,8 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
       host.style.setProperty("--gj-progress", String(p));
       const start = [0, 0.165, 0.427, 0.695, 0.985][idx];
       const reveal = idx === 0 ? 1 : ease(start, start + (idx === 4 ? 0.035 : 0.06), p);
-      // Dissolve Tours cleanly as the bus appears (~0.367), Vehicles as the event area appears (~0.64),
-      // and Events cleanly as the camera zooms into the middle of the top chandelier light (~0.852..0.898).
+      // Dissolve Tours cleanly as the bus appears (~0.372), Vehicles as the event area appears (~0.642),
+      // and Events cleanly right as the camera approaches and passes under the tent (~0.790..0.840).
       const conceal =
         idx === 0
           ? 1 - ease(0.015, 0.135, p)
@@ -224,9 +224,9 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             : idx === 2
               ? 1 - ease(0.585, 0.642, p)
               : idx === 3
-                ? 1 - ease(0.852, 0.898, p)
+                ? 1 - ease(0.79, 0.84, p)
                 : 1;
-      const veil = still ? 0 : ease(0.968, 0.992, p);
+      const veil = still ? 0 : ease(0.955, 0.992, p);
       const copyVal = still ? 1 : reveal * conceal;
       host.style.setProperty("--gj-veil", String(veil));
       host.style.setProperty("--gj-copy", String(copyVal));

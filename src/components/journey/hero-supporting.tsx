@@ -88,17 +88,7 @@ export function HeroSupporting({
     if (!root) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let cancelled = false;
-    let ctx: gsap.Context | null = null;
-
-    if (!reduced && !paused) {
-      gsap.set(root, { opacity: 0 });
-    }
-
-    const start = () => {
-      if (cancelled) return;
-      ctx = gsap.context(() => {
-        gsap.set(root, { opacity: 1 });
+    const ctx = gsap.context(() => {
         const chars = root.querySelectorAll<HTMLElement>(".gj-sup-char");
         const desc = root.querySelector<HTMLElement>(".gj-sup-desc");
         const highlights = root.querySelectorAll<HTMLElement>(".gj-sup-hl");
@@ -158,19 +148,9 @@ export function HeroSupporting({
         if (reduced || paused) {
           tl.progress(1);
         }
-      }, root);
-    };
+    }, root);
 
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(start);
-    } else {
-      start();
-    }
-
-    return () => {
-      cancelled = true;
-      ctx?.revert();
-    };
+    return () => ctx.revert();
   }, [descDelay, paused, taglineDelay, variant]);
 
   return (
