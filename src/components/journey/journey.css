@@ -168,6 +168,7 @@
   position: absolute;
   top: 0;
   inset-inline: 0;
+  z-index: 4;
   padding: max(1.1rem, env(safe-area-inset-top)) clamp(1.5rem, 4.2vw, 5.2rem) 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -985,6 +986,7 @@
 /* Bottom-center floating cream pill progress bar (exact HTML reference: 3 separate tracks beside each item!) */
 .gj-bottom {
   position: absolute;
+  z-index: 4;
   bottom: max(1.1rem, env(safe-area-inset-bottom));
   inset-inline: var(--gj-gutter);
   display: flex;
@@ -1842,6 +1844,25 @@
 }
 .gj-stage[data-chapter="events"] .gj-grade::after {
   background: none;
+}
+.gj-loop-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--gj-veil, 0);
+  background: radial-gradient(circle at 50% 48%, #fffdf8 0%, #faf0db 58%, #f3e4c8 100%);
+}
+.gj-stage[data-copy-visible="false"] .gj-copy {
+  visibility: hidden;
+  pointer-events: none;
+}
+.gj-stage[data-loop-fade="true"] .gj-loop-veil {
+  animation: gj-loop-clear 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes gj-loop-clear {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 .gj-stage[data-chapter="events"] {
   --venue-serif: "Cormorant Garamond Variable", Georgia, serif;
