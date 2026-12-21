@@ -28,7 +28,7 @@ export function segment(progress: number) {
   if (progress < 0.17) return 0;
   if (progress < 0.43) return 1;
   if (progress < 0.7) return 2;
-  if (progress < 0.955) return 3;
+  if (progress < 0.985) return 3;
   return 4;
 }
 
