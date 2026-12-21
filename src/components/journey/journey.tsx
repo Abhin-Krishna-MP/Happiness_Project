@@ -7,6 +7,10 @@ import { Logo } from "@/components/ui/logo";
 import { AssistantWidget } from "@/components/layout/assistant-widget";
 import { waMessages } from "@/lib/whatsapp";
 import { ServicePanel, type PanelRequest } from "./service-panel";
+import { ToursHero } from "./tours-hero";
+import { VehiclesHero } from "./vehicles-hero";
+import { EventsHero } from "./events-hero";
+import { GoldPillButton } from "./gold-pill-button";
 import { chapters, clamp, copy, ease, segment, fallbacks, type Chapter } from "./timeline";
 import type { Rig } from "./flight";
 import dynamic from "next/dynamic";
@@ -408,61 +412,64 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
         </header>
 
         <section className={scene.id === "opening" ? "gj-copy gj-copy-opening" : "gj-copy"} aria-labelledby="gj-heading" key={scene.id}>
-          {scene.label && <p className="gj-kicker">{scene.label}</p>}
-          <h1 id="gj-heading">
-            {scene.lines.map((line, i) => (
-              <span key={line} className={scene.id === "opening" ? `gj-line-${i}` : `gj-sline-${i}`}>
-                {line}
-              </span>
-            ))}
-          </h1>
-          {scene.id === "opening" && (
-            <svg className="gj-gold-swoosh" viewBox="0 0 260 28" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="gj-swoosh-grad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#c78312" />
-                  <stop offset="50%" stopColor="#eab035" />
-                  <stop offset="100%" stopColor="#cf8b18" />
-                </linearGradient>
-              </defs>
-              <path d="M4 22 C74 10, 168 4, 254 5 C170 9, 76 16, 4 22 Z" fill="url(#gj-swoosh-grad)" />
-            </svg>
+          {scene.id === "tours" ? (
+            <ToursHero paused={paused || reduced} onAction={request} />
+          ) : scene.id === "vehicles" ? (
+            <VehiclesHero paused={paused || reduced} onAction={request} />
+          ) : scene.id === "events" ? (
+            <EventsHero paused={paused || reduced} onAction={request} />
+          ) : (
+            <>
+              {scene.label && <p className="gj-kicker">{scene.label}</p>}
+              <h1 id="gj-heading">
+                {scene.lines.map((line, i) => (
+                  <span key={line} className={scene.id === "opening" ? `gj-line-${i}` : `gj-sline-${i}`}>
+                    {line}
+                  </span>
+                ))}
+              </h1>
+              {scene.id === "opening" && (
+                <svg className="gj-gold-swoosh" viewBox="0 0 260 28" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="gj-swoosh-grad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#c78312" />
+                      <stop offset="50%" stopColor="#eab035" />
+                      <stop offset="100%" stopColor="#cf8b18" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M4 22 C74 10, 168 4, 254 5 C170 9, 76 16, 4 22 Z" fill="url(#gj-swoosh-grad)" />
+                </svg>
+              )}
+              {scene.description && (
+                <p className="gj-description">
+                  {scene.description.split("\n").map((part, idx, arr) => (
+                    <span key={part}>
+                      {part}
+                      {idx < arr.length - 1 && <br />}
+                    </span>
+                  ))}
+                </p>
+              )}
+              {scene.id === "opening" ? (
+                <div className="gj-actions">
+                  <button className="gj-book-btn" type="button" onClick={request}>
+                    <span className="gj-book-label">{scene.action}</span>
+                    <span className="gj-book-arrow" aria-hidden="true">
+                      <svg width="22" height="14" viewBox="0 0 24 14" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M1 7h21M16 1l6 6-6 6" />
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+              ) : (
+                <div className="gj-actions">
+                  <button className="gj-button" type="button" onClick={request}>
+                    {scene.action} <ArrowRight aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </>
           )}
-          {scene.id === "tours" && (
-            <p className="gj-tours-pillars" aria-label="Travel, Explore, Unwind">
-              <span>Travel</span>
-              <span className="gj-pillar-dot" aria-hidden="true">/</span>
-              <span>Explore</span>
-              <span className="gj-pillar-dot" aria-hidden="true">/</span>
-              <span>Unwind</span>
-            </p>
-          )}
-          {scene.description && (
-            <p className="gj-description">
-              {scene.description.split("\n").map((part, idx, arr) => (
-                <span key={part}>
-                  {part}
-                  {idx < arr.length - 1 && <br />}
-                </span>
-              ))}
-            </p>
-          )}
-          <div className="gj-actions">
-            {scene.id === "opening" ? (
-              <button className="gj-book-btn" type="button" onClick={request}>
-                <span className="gj-book-label">{scene.action}</span>
-                <span className="gj-book-arrow" aria-hidden="true">
-                  <svg width="22" height="14" viewBox="0 0 24 14" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 7h21M16 1l6 6-6 6" />
-                  </svg>
-                </span>
-              </button>
-            ) : (
-              <button className="gj-button" type="button" onClick={request}>
-                {scene.action} <ArrowRight aria-hidden="true" />
-              </button>
-            )}
-          </div>
           {scene.id === "closing" && (
             <div className="gj-contact-inline">
               <a href={`tel:${catalog.settings.phoneE164}`}>{catalog.settings.phoneDisplay}</a>

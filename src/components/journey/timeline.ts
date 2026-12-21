@@ -50,15 +50,15 @@ export const copy = [
   {
     id: "vehicles",
     label: "Vehicle booking",
-    lines: ["Travel", "beautifully."],
-    description: "Find the right ride for your route and group.",
+    lines: ["Travel", "Beautifully."],
+    description: "Comfortable rides for every journey, with\nreliable vehicles and seamless travel experiences.",
     action: "Find a Vehicle",
   },
   {
     id: "events",
     label: "Event management",
-    lines: ["Moments", "made timeless."],
-    description: "Weddings, celebrations and corporate events in Kerala.",
+    lines: ["Moments", "Made Timeless."],
+    description: "Beautifully planned celebrations for meaningful moments\nand unforgettable experiences.",
     action: "Plan an Event",
   },
   {
