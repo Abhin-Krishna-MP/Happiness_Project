@@ -2,7 +2,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { CameraRig } from "./rig";
-import { Satin, type Control } from "./satin";
+import { type Control } from "./satin";
 import { Landscape, Veranda } from "./landscape";
 import { Coach, Reception } from "./subjects";
 
@@ -44,7 +44,6 @@ function Stage({ rig, loaded, failed, software }: WorldProps & { software: boole
       <CameraRig rig={rig} />
       <Landscape rig={rig} software={software} />
       <Veranda rig={rig} />
-      <Satin rig={rig} />
       <Coach rig={rig} />
       <Reception rig={rig} />
     </>

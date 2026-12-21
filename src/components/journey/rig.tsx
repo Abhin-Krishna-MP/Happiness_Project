@@ -30,9 +30,10 @@ export function CameraRig({ rig }: Control) {
     const { progress: p, x, y, paused } = rig.current;
     if (!paused) drift.current += Math.min(dt, 0.06);
     const pose = cameraPose(p, size.width / size.height);
+    const sway = ease(0.008, 0.08, p);
     const c = camera as T.PerspectiveCamera;
-    const dx = x * 0.36 + Math.sin(drift.current * 0.46) * 0.035;
-    const dy = -y * 0.19 + 0.021 * Math.cos(drift.current * 0.6);
+    const dx = (x * 0.36 + Math.sin(drift.current * 0.46) * 0.035) * sway;
+    const dy = (-y * 0.19 + 0.021 * Math.cos(drift.current * 0.6)) * sway;
     c.position.set(pose.x + dx, pose.y + dy, pose.z);
     c.lookAt(pose.x + pose.pan * 10, pose.y + pose.tilt * 10, pose.z - 10);
     c.fov = pose.fov;

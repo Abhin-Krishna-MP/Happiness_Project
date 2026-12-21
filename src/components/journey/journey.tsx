@@ -428,52 +428,12 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
               <path d="M4 22 C74 10, 168 4, 254 5 C170 9, 76 16, 4 22 Z" fill="url(#gj-swoosh-grad)" />
             </svg>
           )}
-          {(scene.id === "tours" || scene.id === "vehicles" || scene.id === "events") && (
-            <svg className="gj-tours-swoosh" viewBox="0 0 300 48" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="gj-tours-swoosh-grad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#b8831f" />
-                  <stop offset="38%" stopColor="#f8df8c" />
-                  <stop offset="68%" stopColor="#fff3c4" />
-                  <stop offset="100%" stopColor="#d9a434" stopOpacity="0.65" />
-                </linearGradient>
-                <radialGradient id="gj-star-glow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-                  <stop offset="40%" stopColor="#ffe590" stopOpacity="0.9" />
-                  <stop offset="100%" stopColor="#e5b340" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-              <path
-                d="M4 34 C72 16, 152 38, 256 14 C156 44, 74 23, 4 34 Z"
-                fill="url(#gj-tours-swoosh-grad)"
-              />
-              {scene.id === "tours" ? (
-                <g className="gj-swoosh-plane" transform="translate(256, 3) rotate(-16) scale(1.15)">
-                  <path
-                    d="M20 7.5 L12.5 9.2 L7.2 1.8 L5.2 2.2 L8.3 9.8 L3.2 10.6 L1.5 8.2 L0 8.5 L1.8 12.2 L0.8 15.8 L2.3 15.9 L3.8 13.3 L8.8 13.4 L6.4 20.5 L8.4 20.6 L13.1 12.8 L20.4 10.8 C21.8 10.4 22.3 9.3 22 8.5 C21.7 7.8 21 7.3 20 7.5 Z"
-                    fill="#ffe484"
-                  />
-                </g>
-              ) : (
-                <>
-                  <g className="gj-swoosh-star gj-swoosh-star-a" transform="translate(196, 24)">
-                    <circle r="11" fill="url(#gj-star-glow)" />
-                    <path d="M0 -8 L1.4 -1.4 L8 0 L1.4 1.4 L0 8 L-1.4 1.4 L-8 0 L-1.4 -1.4 Z" fill="#fffdf2" />
-                  </g>
-                  <g className="gj-swoosh-star gj-swoosh-star-b" transform="translate(112, 27)">
-                    <circle r="7.5" fill="url(#gj-star-glow)" />
-                    <path d="M0 -5.5 L1 -1 L5.5 0 L1 1 L0 5.5 L-1 1 L-5.5 0 L-1 -1 Z" fill="#fffdf2" />
-                  </g>
-                </>
-              )}
-            </svg>
-          )}
           {scene.id === "tours" && (
             <p className="gj-tours-pillars" aria-label="Travel, Explore, Unwind">
               <span>Travel</span>
-              <span className="gj-pillar-dot" aria-hidden="true">•</span>
+              <span className="gj-pillar-dot" aria-hidden="true">/</span>
               <span>Explore</span>
-              <span className="gj-pillar-dot" aria-hidden="true">•</span>
+              <span className="gj-pillar-dot" aria-hidden="true">/</span>
               <span>Unwind</span>
             </p>
           )}
