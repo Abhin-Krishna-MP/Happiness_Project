@@ -21,30 +21,24 @@ type HeroSupportingProps = {
 const PILLAR_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   tours: {
     opacity: 0,
-    z: -190,
-    scale: 0.78,
-    rotateX: 28,
-    filter: "blur(4px)",
-    transformPerspective: 1100,
-    transformOrigin: "50% 50% -40px",
+    y: 6,
+    rotateX: 14,
+    transformPerspective: 1050,
+    transformOrigin: "50% 50%",
   },
   vehicles: {
     opacity: 0,
-    x: 26,
-    z: -140,
-    rotateY: 76,
-    filter: "blur(3px)",
-    transformPerspective: 1100,
+    x: 8,
+    rotateY: 18,
+    transformPerspective: 1050,
     transformOrigin: "left center",
   },
   events: {
     opacity: 0,
-    y: -16,
-    z: -165,
-    rotateX: -62,
-    filter: "blur(4px)",
-    transformPerspective: 1100,
-    transformOrigin: "50% 100% -24px",
+    y: -6,
+    rotateX: -14,
+    transformPerspective: 1050,
+    transformOrigin: "50% 100%",
   },
 };
 
@@ -57,32 +51,24 @@ const PILLAR_STAGGER: Record<HeroMotionVariant, gsap.StaggerVars | number> = {
 const DESC_FROM_STATE: Record<HeroMotionVariant, gsap.TweenVars> = {
   tours: {
     opacity: 0,
-    y: 12,
-    z: -170,
-    scale: 0.9,
-    rotateX: 22,
-    filter: "blur(5px)",
-    transformPerspective: 1100,
-    transformOrigin: "50% 50% -50px",
+    y: 8,
+    rotateX: 10,
+    transformPerspective: 1050,
+    transformOrigin: "50% 50%",
   },
   vehicles: {
     opacity: 0,
-    x: 34,
-    z: -150,
-    rotateY: -22,
-    rotateZ: -1.5,
-    filter: "blur(4px)",
-    transformPerspective: 1100,
+    x: 10,
+    rotateY: -10,
+    transformPerspective: 1050,
     transformOrigin: "left center",
   },
   events: {
     opacity: 0,
-    y: -14,
-    z: -145,
-    rotateX: -36,
-    filter: "blur(4px)",
-    transformPerspective: 1100,
-    transformOrigin: "50% 0% -30px",
+    y: -8,
+    rotateX: -12,
+    transformPerspective: 1050,
+    transformOrigin: "50% 0%",
   },
 };
 
@@ -128,20 +114,18 @@ export function HeroSupporting({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 20,
+              z: 0,
               scale: 1,
               rotateX: 0,
               rotateY: 0,
-              filter: "blur(0px)",
-              duration: 0.48,
+              duration: 0.52,
               stagger: PILLAR_STAGGER[variant],
-              clearProps: "filter",
             },
             taglineDelay,
           );
         }
 
-        // 3D screen-depth reveal for description
+        // 3D screen-depth reveal for description settling smoothly at exact z=0, scale=1
         if (desc) {
           tl.fromTo(
             desc,
@@ -150,40 +134,24 @@ export function HeroSupporting({
               opacity: 1,
               x: 0,
               y: 0,
-              z: 22,
+              z: 0,
               scale: 1,
               rotateX: 0,
               rotateY: 0,
               rotateZ: 0,
-              filter: "blur(0px)",
-              duration: 0.62,
-              clearProps: "filter",
+              duration: 0.64,
             },
             descDelay,
           );
         }
 
-        // Highlighted words emerge forward slightly after body copy + single warm golden light gleam
+        // Highlighted words emerge smoothly matching surrounding copy size with zero filter pop
         if (highlights.length) {
           tl.fromTo(
             highlights,
-            { opacity: 0.35, z: -24, scale: 0.94, transformPerspective: 1100 },
-            { opacity: 1, z: 12, scale: 1, duration: 0.5, stagger: 0.12 },
-            descDelay + 0.18,
-          );
-          tl.fromTo(
-            highlights,
-            { filter: "brightness(1)" },
-            {
-              filter: "brightness(1.36)",
-              duration: 0.42,
-              repeat: 1,
-              yoyo: true,
-              stagger: 0.16,
-              ease: "sine.inOut",
-              clearProps: "filter",
-            },
-            descDelay + 0.34,
+            { opacity: 0.35 },
+            { opacity: 1, duration: 0.55, stagger: 0.12 },
+            descDelay + 0.16,
           );
         }
 
@@ -225,7 +193,7 @@ export function HeroSupporting({
       <p className="gj-sup-desc">
         {lines.map((segments, lIdx) => (
           <span key={lIdx} className="gj-sup-line">
-            {lIdx > 0 && <br className="gj-sup-br" />}
+            {lIdx > 0 && <>{" "}<br className="gj-sup-br" /></>}
             {segments.map((seg, sIdx) =>
               seg.highlight ? (
                 <span key={sIdx} className="gj-sup-hl">

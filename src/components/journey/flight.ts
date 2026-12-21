@@ -29,9 +29,9 @@ const flight = [
   [0.705, -0.58, -2.02, -60, 0.073, -0.02, 55],
   [0.775, 1.75, -2.24, -74, -0.06, 0.01, 53],
   [0.84, 0.82, -2.2, -78.5, 0.045, 0.018, 49],
-  [0.9, 2.05, -2.18, -87.0, 0.015, 0.022, 48],
-  [0.955, 2.42, -2.1, -94.2, -0.005, 0.025, 48],
-  [1, 2.45, -2.02, -99.4, -0.01, 0.025, 46],
+  [0.91, 2.25, -2.2, -86.5, 0.012, 0.022, 48],
+  [0.965, 2.82, -2.24, -92.0, 0.002, 0.026, 50],
+  [1, 2.85, -2.25, -94.2, 0, 0.03, 52],
 ];
 export function cameraPose(p: number, aspect: number) {
   const i = Math.max(
@@ -44,6 +44,7 @@ export function cameraPose(p: number, aspect: number) {
   const portrait = 1 - ease(0.54, 1.28, aspect);
   const opening = 1 - ease(0.1, 0.169, p);
   const inspect = ease(0.43, 0.51, p) * (1 - ease(0.63, 0.7, p));
+  const aisle = ease(0.72, 0.8, p) * (1 - ease(.88, .97, p));
   const [, x, y, z, pan, tilt, fov] = a.map((v, j) => {
     const prev = flight[Math.max(0, i - 2)],
       next = flight[Math.min(flight.length - 1, i + 1)];
@@ -55,8 +56,8 @@ export function cameraPose(p: number, aspect: number) {
     x: x + portrait * (opening * 2.9 + inspect * 1.58),
     y,
     z: z + portrait * (opening * 2.65 + inspect * 2.6),
-    pan: pan + portrait * ((0.096 - 0.142 * ease(0.565, 0.638, p)) * inspect + 0.157 * ease(0.72, 0.8, p)),
-    tilt: tilt + portrait * (0.224 * opening + 0.238 * inspect + 0.06),
+    pan: pan + portrait * (0.096 - 0.142 * ease(0.565, 0.638, p)) * inspect + lerp(-.16, .04, portrait) * aisle,
+    tilt: tilt + portrait * (0.224 * opening + 0.238 * inspect + .19 * aisle + 0.06),
     fov: fov + portrait * 20,
   };
 }

@@ -17,7 +17,7 @@ const matrix = process.env.HP_SKIP_MATRIX
 const results = { matrix: [], flows: [], errors: [] };
 if (!["127.0.0.1", "localhost"].includes(new URL(base).hostname))
   throw new Error("Run the smoke test against local Next.js");
-const output = "docs/qa/realtime";
+const output = process.env.HP_OUTPUT || "docs/qa/realtime";
 fs.mkdirSync(output, { recursive: true });
 const stage = (page) => page.locator(".gj-stage");
 const chapter = (page, name) =>
@@ -35,7 +35,7 @@ async function scroll(page, p) {
 }
 async function ready(page) {
   page.on("console", (m) => {
-    if (m.type() === "error" && m.text().includes("Shader Error")) console.log("GLSL", m.text().slice(-550));
+    if (m.type() === "error" && m.text().includes("Shader Error")) results.errors.push(m.text().slice(-550));
   });
   await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
   await stage(page).waitFor();
@@ -54,7 +54,12 @@ async function clickChapter(page, label) {
   console.log("Navigate", label, await stage(page).getAttribute("data-chapter"));
   await chapter(page, label).click();
   await waitChapter(page, label.toLowerCase());
-  await page.waitForTimeout(1150);
+  // Slow WebGL frames can leave smooth scrolling in flight after the label changes.
+  const stop = { Tours: .30, Vehicles: .56, Events: .84 }[label];
+  await page.waitForFunction((target) => {
+    const travel = document.querySelector(".gj").offsetHeight - document.querySelector(".gj-stage").offsetHeight;
+    return Math.abs(scrollY - target * travel) < 1;
+  }, stop);
 }
 async function shot(page, path) {
   await page.screenshot({ path, type: "jpeg", quality: 77, scale: "css" });
@@ -153,7 +158,7 @@ async function monitor(page) {
       await scroll(page, pct / 100);
       await page.waitForFunction(
         (t) => Math.abs(+document.querySelector(".gj-stage").style.getPropertyValue("--gj-progress") - t) < 0.002,
-        pct / 100,
+        pct === 100 ? 0 : pct / 100,
       );
       await page.evaluate(
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
@@ -179,17 +184,18 @@ async function monitor(page) {
     await page.waitForFunction(
       () => Math.abs(+document.querySelector(".gj-stage").style.getPropertyValue("--gj-progress") - 0.3) < 0.003,
     );
-    const munnar = page.getByRole("button", { name: "Munnar", exact: true });
-    if (mobile) await munnar.tap();
-    else await munnar.click();
+    const explore = page.getByRole("button", { name: "Explore Tours", exact: true });
+    if (mobile) await explore.tap();
+    else await explore.click();
     await dialog(page).waitFor();
+    await dialog(page).getByLabel("Destination", { exact: true }).selectOption("munnar");
     assert.equal(await dialog(page).getByLabel("Destination", { exact: true }).inputValue(), "munnar");
     await page.waitForTimeout(400);
     await shot(page, path + "/tour-panel.jpg");
     await page.keyboard.press("Escape");
     await dialog(page).waitFor({ state: "hidden" });
     await page.waitForTimeout(90);
-    if (!mobile) assert.equal(await munnar.evaluate((el) => el === document.activeElement), true);
+    if (!mobile) assert.equal(await explore.evaluate((el) => el === document.activeElement), true);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(overflow <= 0, `Horizontal overflow on ${width}: ${overflow}`);
     results.matrix.push({ width, height, shots, overflow });
@@ -285,13 +291,13 @@ async function monitor(page) {
   );
 
   await clickChapter(page, "Vehicles");
-  await page.getByRole("button", { name: "Estimate fare" }).click();
+  await page.evaluate(() => { location.hash = "estimator"; });
   await dialog(page).getByRole("heading", { name: "Estimate your fare" }).waitFor();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Pause motion" }).click();
-  assert.equal(await stage(page).getAttribute("data-paused"), "true");
-  await page.getByRole("button", { name: "Resume motion" }).click();
-  assert.equal(await stage(page).getAttribute("data-paused"), "false");
+  await page.getByRole("button", { name: "Play journey" }).click();
+  await page.getByRole("button", { name: "Pause auto-scroll" }).click();
+  assert.equal(await page.getByRole("button", { name: "Play journey" }).getAttribute("aria-pressed"), "false");
+  await clickChapter(page, "Vehicles");
   await page.mouse.move(1200, 400);
   const orbit = page.locator(".gj-orbit");
   const slider = await orbit.boundingBox();

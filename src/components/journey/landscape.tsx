@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useLoader } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei/core/Texture";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as T from "three";
@@ -13,7 +13,7 @@ const { sin, cos, abs } = Math;
 const ARCH_X = 3.61;
 const ARCH_BASE_Y = -0.02;
 const ARCH_FRONT_Z = 2.52;
-const ARCH_RADIUS = 1.65;
+const ARCH_RADIUS = 2.11;
 const ARCH_SPRING_Y = 3.89;
 
 const ARCH_PBR_SETS: Record<string, { prefix: string; normal: number; repeat?: boolean }> = {
@@ -68,15 +68,17 @@ function arcade() {
   for (let i = 0; i < pos.count; i++)
     uv.setXY(
       i,
-      T.MathUtils.clamp((pos.getX(i) + 12.5) / 26, 0.002, 0.998),
-      T.MathUtils.clamp((pos.getY(i) + 1.5) / 15, 0.002, 0.998),
+      (pos.getX(i) + 7.5) / 16.5,
+      (pos.getY(i) + 1) / 9.4,
     );
   return geo;
 }
 export function Veranda({ rig: _rig }: Control) {
+  const aspect = useThree(({ size }) => size.width / size.height);
   const plaster = useTexture("/story/studio.webp");
   plaster.colorSpace = T.SRGBColorSpace;
-  plaster.wrapS = plaster.wrapT = T.ClampToEdgeWrapping;
+  plaster.wrapS = plaster.wrapT = T.MirroredRepeatWrapping;
+  plaster.repeat.y = T.MathUtils.lerp(.57, 1, ease(.54, 1.28, aspect));
   plaster.needsUpdate = true;
   const archTexList = useTexture(ARCH_TEX_URLS);
   const archGltf = useLoader(GLTFLoader, "/journey/opening-arch.glb");
@@ -94,6 +96,8 @@ export function Veranda({ rig: _rig }: Control) {
     const created: T.Material[] = [];
     model.traverse((obj) => {
       if (!(obj instanceof T.Mesh)) return;
+      obj.castShadow = obj.receiveShadow = true;
+      if (obj.name === "ArchBasePalms") obj.scale.y = 1.2;
       const srcMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
       const matName = srcMat?.name ?? "";
       const stoneCfg = ARCH_PBR_SETS[matName];
@@ -117,6 +121,8 @@ export function Veranda({ rig: _rig }: Control) {
           name: matName,
           map,
           color: "#fff5e8",
+          // The four recessed panels in the export have inward-facing normals.
+          side: /^Pilaster(Scroll|Rosette)_/.test(obj.name) ? T.BackSide : T.FrontSide,
           normalMap,
           normalScale: new T.Vector2(stoneCfg.normal, stoneCfg.normal),
           roughnessMap,
@@ -159,22 +165,55 @@ export function Veranda({ rig: _rig }: Control) {
   const wall = useMemo(arcade, []);
   return (
     <group>
-      <mesh geometry={wall} position-z={1.44}>
-        <meshBasicMaterial color="#fff4ea" map={plaster} toneMapped={false} />
-      </mesh>
-      <primitive object={archModel} position={[ARCH_X, ARCH_BASE_Y, ARCH_FRONT_Z]} />
-      <pointLight color="#fff4e0" position={[ARCH_X - 1.2, 4.4, 5.8]} intensity={1.35} distance={15} decay={1.5} />
-      <mesh rotation-x={-Math.PI / 2} position={[ARCH_X, -0.02, 5.44]}>
-        <planeGeometry args={[8.5, 8]} />
-        <shaderMaterial
-          transparent
-          depthWrite={false}
-          vertexShader={`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`varying vec2 v;void main(){float fx=smoothstep(0.0,0.22,v.x)*(1.0-smoothstep(0.78,1.0,v.x));float fz=1.0-smoothstep(0.35,0.95,v.y);gl_FragColor=vec4(0.95,0.89,0.79,fx*fz*0.55);}`}
+      <mesh receiveShadow geometry={wall} position-z={1.44}>
+        <meshStandardMaterial
+          color="#fff9ef" map={plaster} roughness={.96}
+          normalMap={archTexList[1]} normalScale={[.32, .32]}
+          onBeforeCompile={(shader) => {
+            shader.vertexShader = shader.vertexShader.replace(
+              "#include <uv_vertex>",
+              `#include <uv_vertex>
+               vNormalMapUv = position.xy * .74;`,
+            );
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <color_fragment>",
+              `#include <color_fragment>
+               float base = smoothstep(0., .55, vNormalMapUv.y);
+               diffuseColor.rgb *= mix(.62,1.,base);`,
+            );
+          }}
         />
       </mesh>
-      <Shade x={ARCH_X} y={0.001} z={2.95} w={6.2} h={1.6} strength={0.32} />
-      <Shade x={ARCH_X - 0.1} y={0.001} z={3.85} w={5.2} h={1.1} strength={0.14} />
+      <primitive object={archModel} position={[ARCH_X, ARCH_BASE_Y, ARCH_FRONT_Z]} />
+      <mesh receiveShadow rotation-x={-Math.PI / 2} position={[0, -.025, 6]}>
+        <planeGeometry args={[40, 9.4]} />
+        <meshStandardMaterial
+          map={archTexList[0]} normalMap={archTexList[1]} roughnessMap={archTexList[2]}
+          normalScale={[.38, .38]} color="#e5ddce"
+          onBeforeCompile={(shader) => {
+            // Stagger the paving courses, with filtered joints at grazing angles.
+            shader.vertexShader = "varying vec2 slab;\n" + shader.vertexShader.replace(
+              "#include <uv_vertex>",
+              `#include <uv_vertex>
+               slab = position.xy / vec2(1.45, .88);
+               vMapUv = vNormalMapUv = vRoughnessMapUv = position.xy * .54;`,
+            );
+            shader.fragmentShader = "varying vec2 slab;\n" + shader.fragmentShader.replace(
+              "#include <color_fragment>",
+              `#include <color_fragment>
+               vec2 tile = slab + vec2(.5 * mod(floor(slab.y), 2.), 0.);
+               vec2 edge = .5 - abs(fract(tile) - .5);
+               vec2 seam = smoothstep(vec2(.0), fwidth(slab) + .006, edge);
+               float grain = fract(sin(dot(floor(tile), vec2(37.3, 89.7))) * 1731.);
+               diffuseColor.rgb *= (.92 + .12 * grain) * (.72 + .28 * seam.x * seam.y);`,
+            );
+          }}
+        />
+      </mesh>
+      <Shade x={ARCH_X} y={-.018} z={2.86} w={7.1} h={.86} strength={.37} />
+      {[-2.15, 2.15].map(offset => (
+        <Shade key={offset} x={ARCH_X + offset} y={.001} z={2.74} w={2.8} h={1.6} strength={.53} />
+      ))}
     </group>
   );
 }
@@ -333,8 +372,13 @@ export function Landscape({ rig, software }: Control & { software: boolean }) {
     const dusk = ease(0.605, 0.94, p);
     const roadShow = ease(0.365, 0.455, p);
     const photo = horizon.current;
-    photo.position.set(0, camera.position.y + 1, -138 + camera.position.z * 0.85);
     const h = Math.max(140, (144 * size.width) / size.height / 1.97, size.width < size.height ? 216 : 0);
+    // A steep portrait tilt can look above the mountain plate. Keep its top
+    // beyond the upper edge of the frustum, including the corners when panning.
+    const distance = 138 + camera.position.z * .15;
+    const halfFov = T.MathUtils.degToRad((camera as T.PerspectiveCamera).fov / 2);
+    const top = distance * Math.tan(halfFov + camera.rotation.x);
+    photo.position.set(0, camera.position.y + Math.max(1, top * 1.12 - h * .58), camera.position.z - distance);
     photo.scale.set(h * 2.4, h * 1.16, 1);
     photo.material.color.setRGB(1 - .39 * dusk, 1 - .55 * dusk, 1 - .65 * dusk);
     road.current.visible = roadShow > 0.002;

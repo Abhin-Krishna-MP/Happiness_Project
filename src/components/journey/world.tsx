@@ -72,6 +72,7 @@ export default function World(props: WorldProps) {
   if (software === null) return null;
   return (
     <Canvas
+      shadows="percentage"
       gl={{ antialias: !software, alpha: false }}
       camera={{ near: 0.065, far: 330, fov: 44 }}
       dpr={[1, 1.35]}

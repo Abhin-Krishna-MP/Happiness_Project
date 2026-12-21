@@ -33,3 +33,16 @@ Seamless square PBR photorealistic diffuse texture tile of a vertical roadside c
 ## tussock.png
 
 A single very wide natural patch of real lush Kerala roadside field grass as an isolated photographic cutout, transparent background. Detailed alpha texture for a 3D game. Isolated dense low grassy tussock strip FOUR TIMES AS WIDE AS IT IS TALL, with irregular upper contour. Hundreds of distinct fine fresh slender arching long grass blades in different directions, small herb weeds and clover woven through them, pale wild seed spikes and a few curled dry grass leaves at the bottom. Extremely detailed, real outdoor photograph from 0.5 metres above the ground, glistening after rain. Backlit chartreuse edges and deep forest green shaded roots. Thick and dense, little visible soil, natural ragged edges taper to ground on the left and right. The base is dark and has no flat cut. All leaves in frame with fully transparent negative space around the silhouette. No background scene, no large bushes or banana plants, no stone, no dirt floor under it, no shadows outside, NO text. Very wide landscape format.
+
+## Aisle butterflies
+
+The Events aisle uses two representative monarchs and two blue morphos. The supplied
+`butterfly_free.blend` provides the body, legs, antennae and monarch wing maps.
+`Animated+Butterfly+Pack+By+Travis+Davids.zip` provides the blue morpho colour and
+opacity map and the idle wing motion. The animation uses both wings' mean absolute
+Z rotation from frames 1, 6, …, 86 of `Butterfly_Idle_1.fbx`. The approach,
+banking and active wingbeats run in the browser. The four flower anchors reference
+the existing aisle pot placements in `reception.json`.
+
+Run `build_butterflies.py` with the two original inputs to prepare the web assets.
+The outputs are `butterfly.glb`, `monarch.webp` and `morpho.webp` in `public/journey/kerala`.
