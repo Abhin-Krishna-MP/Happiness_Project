@@ -92,7 +92,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
       setIntroDone(true);
       return;
     }
-    const timer = window.setTimeout(() => setIntroDone(true), 3100);
+    const timer = window.setTimeout(() => setIntroDone(true), 4350);
     return () => window.clearTimeout(timer);
   }, []);
   const [panel, setPanel] = useState<PanelRequest | null>(null);
