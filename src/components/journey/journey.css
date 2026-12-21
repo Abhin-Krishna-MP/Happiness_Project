@@ -54,7 +54,7 @@
   --gj-sans: "Jost", "Manrope Variable", sans-serif;
   --gj-gutter: clamp(2rem, 5.7vw, 8rem);
   position: relative;
-  min-height: 610svh;
+  min-height: 740svh;
   background: var(--gj-ink);
   color: var(--gj-ivory);
   font-family: var(--gj-sans);
@@ -1146,7 +1146,7 @@
 .gj-contact-options button:hover { color: #795c2d; }
 
 @media (max-aspect-ratio: 3/4) {
-  .gj { --gj-gutter: clamp(.85rem, 5vw, 1.8rem); min-height: 540svh; }
+  .gj { --gj-gutter: clamp(.85rem, 5vw, 1.8rem); min-height: 650svh; }
   .gj-header {
     padding-top: max(.75rem, env(safe-area-inset-top));
     padding-inline: var(--gj-gutter);
@@ -1774,8 +1774,7 @@
               linear-gradient(0deg,#0918015e,transparent 28%);
 }
 .gj-stage[data-chapter="events"] .gj-grade::after {
-  mask-image: none;
-  background: radial-gradient(ellipse 39% 31% at 14% 44%, #031e10fa 22%, #032312ed 52%, #0727119e 77%, transparent);
+  background: none;
 }
 .gj-stage[data-chapter="events"] {
   --venue-serif: "Cormorant Garamond Variable", Georgia, serif;
@@ -1791,11 +1790,6 @@
 .gj-stage[data-chapter="events"] .gj-actions { margin-top: 1.65rem; }
 .gj-stage[data-chapter="events"] .gj-actions::before { display: none; }
 @media (max-aspect-ratio: 3/4) {
-  .gj-stage[data-chapter="events"] .gj-grade::after {
-    background:
-      linear-gradient(180deg,#fff5dd8c,transparent 14%,#062214cf 21%,#062214d4 34%,transparent 53%),
-      linear-gradient(0deg,#041c0e95,transparent 25%);
-  }
   .gj-stage[data-chapter="events"] .gj-copy {
     top: clamp(8.8rem, 16.5svh, 10.6rem);
     left: var(--gj-gutter);

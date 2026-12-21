@@ -123,12 +123,12 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     const host = stage.current;
     if (!node || !host) return;
     const maxScroll = Math.max(1, node.offsetHeight - host.offsetHeight);
-    const loopScroll = maxScroll * 0.955;
+    const loopScroll = maxScroll * 0.985;
     if (window.scrollY >= loopScroll - 2) window.scrollTo({ top: 0, behavior: "instant" });
 
     let raf = 0;
     let last = performance.now();
-    const speed = loopScroll / 24000; // ~24s full cinematic loop
+    const speed = loopScroll / 34000; // ~34s full cinematic loop with extended Events aisle zoom
 
     const step = (now: number) => {
       const dt = Math.min(64, now - last);
@@ -174,7 +174,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
         );
       }
       const p = progress.current;
-      if (!locked.current && !looping.current && p >= 0.955) {
+      if (!locked.current && !looping.current && p >= 0.985) {
         looping.current = true;
         window.scrollTo({ top: 0, behavior: "instant" });
         progress.current = 0;
@@ -195,8 +195,8 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
       host.style.setProperty("--gj-decor", still ? (idx === 0 ? "1" : "0") : String(decor));
       host.dataset.light = String(still ? idx === 0 : p < 0.173);
       host.style.setProperty("--gj-progress", String(p));
-      const start = [0, 0.165, 0.427, 0.695, 0.95][idx];
-      const end = [0.17, 0.43, 0.7, 0.955, 1][idx];
+      const start = [0, 0.165, 0.427, 0.695, 0.98][idx];
+      const end = [0.17, 0.43, 0.7, 0.985, 1][idx];
       const reveal = idx === 0 ? 1 : ease(start, start + (idx === 4 ? 0.035 : 0.06), p);
       const conceal = idx === 0 ? 1 - ease(0.015, 0.135, p) : idx === 4 ? 1 : 1 - ease(end - 0.055, end, p);
       host.style.setProperty("--gj-copy", still ? "1" : String(reveal * conceal));
@@ -294,7 +294,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
   const serviceRail = [
     { num: "01", id: "tours" as Chapter, label: "TOURS", aria: "Tours", start: 0, span: 0.43 },
     { num: "02", id: "vehicles" as Chapter, label: "VEHICLES", aria: "Vehicles", start: 0.43, span: 0.27 },
-    { num: "03", id: "events" as Chapter, label: "EVENTS", aria: "Events", start: 0.7, span: 0.255 },
+    { num: "03", id: "events" as Chapter, label: "EVENTS", aria: "Events", start: 0.7, span: 0.285 },
   ];
 
   function rotate(node: HTMLElement, angle: number) {
