@@ -926,6 +926,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gj *, .gj *::before, .gj *::after { animation: none !important; transition: none !important; }
+  .gj-preloader-bird-flyer, .gj-preloader-sparkle { opacity: 0 !important; }
+  .gj-preloader-bird-perch { opacity: 1 !important; }
 }
 
 .gj-contact-nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .7rem; }
@@ -1057,16 +1059,16 @@
   align-items: center;
   gap: 1.15rem;
   padding: 2.8rem 3rem;
-  transform-style: preserve-3d;
   animation: gj-preloader-in .65s cubic-bezier(.22, 1, .36, 1) both;
 }
 .gj-preloader-halo {
   position: absolute;
+  z-index: 0;
   top: 50%;
   left: 50%;
   width: clamp(330px, 37vw, 420px);
   height: clamp(330px, 37vw, 420px);
-  transform: translate(-50%, -50%) translateZ(-24px);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 252, 244, 0.88) 0%, rgba(255, 249, 232, 0.3) 68%, transparent 100%);
   border: 1px solid rgba(217, 165, 43, 0.34);
@@ -1098,6 +1100,7 @@
 }
 .gj-preloader-orbit {
   position: absolute;
+  z-index: 1;
   top: 50%;
   left: 50%;
   width: clamp(360px, 41vw, 460px);
@@ -1127,85 +1130,256 @@
 }
 .gj-preloader-logo {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   width: clamp(12.5rem, 18.5vw, 16.5rem);
-  filter: drop-shadow(0 12px 26px rgba(140, 100, 30, 0.16));
+  aspect-ratio: 800 / 413;
   animation: gj-preloader-float 3.2s ease-in-out infinite alternate;
 }
 .gj-preloader-logo img {
   display: block;
   width: 100%;
   height: auto;
+  filter: drop-shadow(0 12px 26px rgba(140, 100, 30, 0.16));
 }
 .gj-preloader-bird-perch {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  animation: gj-bird-perch 2.15s ease-out both;
+  animation: gj-bird-perch 3s linear both;
 }
+.gj-preloader-sparkle {
+  position: absolute;
+  left: 63.62%;
+  top: 4.84%;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 210, 0.95) 0%, rgba(242, 195, 75, 0.55) 28%, rgba(242, 195, 75, 0) 70%);
+  transform: translate(-50%, -50%) scale(0.2);
+  pointer-events: none;
+  opacity: 0;
+  animation: gj-bird-sparkle 3s ease-out both;
+}
+/* Exact bounding box of bird in logo-bird-layer.png (800x413): x=403..495, y=3..100 */
 .gj-preloader-bird-flyer {
   position: absolute;
-  left: 48%;
-  top: 0%;
-  width: 15%;
-  height: auto;
+  z-index: 4;
+  left: 50.375%;
+  top: 0.7264%;
+  width: 11.625%;
+  height: 23.7288%;
   overflow: visible;
-  transform-origin: 50% 50%;
+  transform-origin: 55% 48%;
   will-change: transform, opacity;
-  animation: gj-bird-loop 2.15s cubic-bezier(.36, .08, .28, 1) both;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(10, 68, 72, 0.22));
+  animation: gj-bird-flight 3s cubic-bezier(.42, .06, .34, 1) both;
 }
-.gj-wing {
-  transform-box: fill-box;
-  transform-origin: 90% 95%;
+.gj-bird-rig {
+  transform-origin: 55% 46%;
+  animation: gj-bird-bob 3s ease-in-out both;
 }
 .gj-wing-front {
-  animation: gj-wing-flap .15s ease-in-out infinite alternate;
+  transform-origin: 45px 39px;
+  animation: gj-wing-flap-front 3s ease-in-out both;
 }
 .gj-wing-back {
-  animation: gj-wing-flap-back .15s ease-in-out .04s infinite alternate;
+  transform-origin: 47px 36px;
+  animation: gj-wing-flap-back 3s ease-in-out both;
+}
+.gj-wing-front-tips {
+  transform-origin: 19px 24px;
+  animation: gj-wing-tip-flex 3s ease-in-out both;
+}
+.gj-wing-back-tips {
+  transform-origin: 33px 16px;
+  animation: gj-wing-tip-flex-back 3s ease-in-out both;
+}
+.gj-tail-fan {
+  transform-origin: 29px 62px;
+  animation: gj-tail-flare 3s ease-in-out both;
+}
+.gj-bird-feet {
+  transform-origin: 48px 63px;
+  animation: gj-feet-tuck 3s ease-in-out both;
+}
+.gj-bird-flight-detail {
+  animation: gj-bird-detail-fade 3s ease-out both;
 }
 @keyframes gj-bird-perch {
   0%, 82% { opacity: 0; }
-  90%, 100% { opacity: 1; }
+  86%, 100% { opacity: 1; }
 }
-@keyframes gj-bird-loop {
+@keyframes gj-bird-detail-fade {
+  0%, 74% { opacity: 1; }
+  82%, 100% { opacity: 0; }
+}
+@keyframes gj-bird-sparkle {
+  0%, 79% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  85% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.15); }
+  94% { opacity: 0.35; transform: translate(-50%, -50%) scale(1.45); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+}
+/* Forward right-to-left swoop across full screen -> graceful 3D banking turn on left -> forward hover-brake -> exact perch (0,0) */
+@keyframes gj-bird-flight {
   0% {
+    opacity: 0;
+    transform: translate(58vw, -9vh) scaleX(-1) rotate(12deg) scale(2.05);
+  }
+  4% {
     opacity: 1;
-    transform: translate(0, 0) scale(1) rotate(0deg);
+    transform: translate(49vw, -4vh) scaleX(-1) rotate(10deg) scale(2.15);
   }
   12% {
     opacity: 1;
-    transform: translate(12vw, -18vh) scale(2.1) rotate(12deg);
+    transform: translate(30vw, 4.5vh) scaleX(-1) rotate(4deg) scale(2.32);
   }
-  34% {
+  25% {
     opacity: 1;
-    transform: translate(34vw, -6vh) scale(3.1) rotate(18deg);
+    transform: translate(4vw, -12vh) scaleX(-1) rotate(-14deg) scale(2.38);
   }
-  56% {
+  38% {
     opacity: 1;
-    transform: translate(-26vw, 15vh) scale(3.4) rotate(-14deg);
+    transform: translate(-24vw, -1.5vh) scaleX(-1) rotate(8deg) scale(2.02);
   }
-  74% {
+  44% {
     opacity: 1;
-    transform: translate(-14vw, -17vh) scale(2.2) rotate(-8deg);
+    transform: translate(-32vw, -7.5vh) scaleX(-0.76) rotate(-12deg) scale(1.88);
   }
-  87% {
+  47% {
     opacity: 1;
-    transform: translate(0, 0) scale(1) rotate(0deg);
+    transform: translate(-34vw, -9.5vh) scaleX(0.32) rotate(-10deg) scale(1.92);
   }
-  92%, 100% {
+  50% {
+    opacity: 1;
+    transform: translate(-31vw, -6.5vh) scaleX(1) rotate(14deg) scale(1.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-16vw, 4vh) scaleX(1) rotate(5deg) scale(1.76);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-4.5vw, -5.5vh) scaleX(1) rotate(-15deg) scale(1.36);
+  }
+  77% {
+    opacity: 1;
+    transform: translate(-0.8vw, -2.2vh) scaleX(1) rotate(-7deg) scale(1.08);
+  }
+  82.5% {
+    opacity: 1;
+    transform: translate(0, 0) scaleX(1) rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 0 rgba(10, 68, 72, 0));
+  }
+  86%, 100% {
     opacity: 0;
-    transform: translate(0, 0) scale(1) rotate(0deg);
+    transform: translate(0, 0) scaleX(1) rotate(0deg) scale(1);
+    filter: drop-shadow(0 0 0 rgba(10, 68, 72, 0));
   }
 }
-@keyframes gj-wing-flap {
-  from { transform: rotate(-24deg) scaleY(1); }
-  to { transform: rotate(28deg) scaleY(.32); }
+/* Natural hummingbird counter-bob synced to wing downstrokes */
+@keyframes gj-bird-bob {
+  0%, 100% { transform: translateY(0px); }
+  4% { transform: translateY(2.2px); }
+  8% { transform: translateY(-2.4px); }
+  12% { transform: translateY(2.2px); }
+  16% { transform: translateY(-2.6px); }
+  20% { transform: translateY(2.2px); }
+  24% { transform: translateY(-2.4px); }
+  28% { transform: translateY(2px); }
+  32% { transform: translateY(-2.2px); }
+  36% { transform: translateY(2px); }
+  40% { transform: translateY(-2px); }
+  44% { transform: translateY(1.6px); }
+  48% { transform: translateY(-1.8px); }
+  52% { transform: translateY(2.2px); }
+  56% { transform: translateY(-2.4px); }
+  60% { transform: translateY(2.2px); }
+  64% { transform: translateY(-2.2px); }
+  68% { transform: translateY(1.8px); }
+  72% { transform: translateY(-1.8px); }
+  76% { transform: translateY(1.1px); }
+  79.5% { transform: translateY(-0.8px); }
+  82.5% { transform: translateY(0px); }
 }
+/* Synchronized articulated wingbeats (near wing): true 3D downstroke sweep below body, settling cleanly at 0deg on perch */
+@keyframes gj-wing-flap-front {
+  0% { transform: rotate(8deg) scaleY(1.06); }
+  4% { transform: rotate(-42deg) scaleY(-0.82); }
+  8% { transform: rotate(16deg) scaleY(1.14); }
+  12% { transform: rotate(-44deg) scaleY(-0.84); }
+  16% { transform: rotate(18deg) scaleY(1.16); }
+  20% { transform: rotate(-44deg) scaleY(-0.82); }
+  24% { transform: rotate(16deg) scaleY(1.14); }
+  28% { transform: rotate(-42deg) scaleY(-0.80); }
+  32% { transform: rotate(15deg) scaleY(1.12); }
+  36% { transform: rotate(-40deg) scaleY(-0.78); }
+  40% { transform: rotate(12deg) scaleY(1.08); }
+  44% { transform: rotate(-28deg) scaleY(-0.62); }
+  48% { transform: rotate(16deg) scaleY(1.10); }
+  52% { transform: rotate(-44deg) scaleY(-0.84); }
+  56% { transform: rotate(18deg) scaleY(1.16); }
+  60% { transform: rotate(-42deg) scaleY(-0.82); }
+  64% { transform: rotate(16deg) scaleY(1.14); }
+  68% { transform: rotate(-38deg) scaleY(-0.76); }
+  72% { transform: rotate(14deg) scaleY(1.10); }
+  76% { transform: rotate(-28deg) scaleY(-0.56); }
+  79.5% { transform: rotate(8deg) scaleY(1.06); }
+  82.5%, 100% { transform: rotate(0deg) scaleY(1); }
+}
+/* Far wing slightly phase-offset for real stereo perspective */
 @keyframes gj-wing-flap-back {
-  from { transform: rotate(18deg) scaleY(.95); }
-  to { transform: rotate(-24deg) scaleY(.38); }
+  0% { transform: rotate(-16deg) scaleY(0.96); }
+  3% { transform: rotate(34deg) scaleY(-0.56); }
+  7% { transform: rotate(-22deg) scaleY(1.08); }
+  11% { transform: rotate(36deg) scaleY(-0.60); }
+  15% { transform: rotate(-22deg) scaleY(1.10); }
+  19% { transform: rotate(34deg) scaleY(-0.56); }
+  23% { transform: rotate(-20deg) scaleY(1.08); }
+  27% { transform: rotate(32deg) scaleY(-0.54); }
+  31% { transform: rotate(-18deg) scaleY(1.04); }
+  35% { transform: rotate(30deg) scaleY(-0.52); }
+  39% { transform: rotate(-16deg) scaleY(1.02); }
+  43% { transform: rotate(22deg) scaleY(-0.36); }
+  47% { transform: rotate(-18deg) scaleY(1.04); }
+  51% { transform: rotate(34deg) scaleY(-0.58); }
+  55% { transform: rotate(-22deg) scaleY(1.10); }
+  59% { transform: rotate(34deg) scaleY(-0.56); }
+  63% { transform: rotate(-20deg) scaleY(1.06); }
+  67% { transform: rotate(28deg) scaleY(-0.46); }
+  71% { transform: rotate(-16deg) scaleY(1.04); }
+  75% { transform: rotate(20deg) scaleY(-0.34); }
+  79% { transform: rotate(-8deg) scaleY(1.02); }
+  82.5%, 100% { transform: rotate(0deg) scaleY(1); }
+}
+/* Outer primary feather whip/lag during stroke reversal */
+@keyframes gj-wing-tip-flex {
+  0%, 82.5%, 100% { transform: rotate(0deg); }
+  4%, 12%, 20%, 28%, 36%, 52%, 60%, 68% { transform: rotate(10deg); }
+  8%, 16%, 24%, 32%, 40%, 48%, 56%, 64%, 72% { transform: rotate(-11deg); }
+  76% { transform: rotate(6deg); }
+  79.5% { transform: rotate(-4deg); }
+}
+@keyframes gj-wing-tip-flex-back {
+  0%, 82.5%, 100% { transform: rotate(0deg); }
+  3%, 11%, 19%, 27%, 35%, 51%, 59%, 67% { transform: rotate(-9deg); }
+  7%, 15%, 23%, 31%, 39%, 47%, 55%, 63%, 71% { transform: rotate(9deg); }
+  75% { transform: rotate(-5deg); }
+}
+/* Tail plume fans open on braking hover, tucks neatly into logo tail on perch */
+@keyframes gj-tail-flare {
+  0%, 40% { transform: rotate(2deg); }
+  47% { transform: rotate(-12deg); }
+  58% { transform: rotate(1deg); }
+  70%, 77% { transform: rotate(-16deg); }
+  82.5%, 100% { transform: rotate(4deg); }
+}
+/* Feet stay tucked during cruise, briefly extend right before settling onto perch */
+@keyframes gj-feet-tuck {
+  0%, 66% { opacity: 0; transform: translate(2px, -3px) rotate(-18deg); }
+  73%, 79% { opacity: 0.9; transform: translate(0, 0) rotate(0deg); }
+  82.5%, 100% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
 }
 @keyframes gj-preloader-pulse {
   from { opacity: .55; transform: scale(.96); }
@@ -1218,19 +1392,6 @@
 @keyframes gj-preloader-float {
   from { transform: translateY(2px) translateZ(8px); }
   to { transform: translateY(-5px) translateZ(18px); }
-}
-@keyframes gj-preloader-pulse {
-  from { opacity: .55; transform: scale(.96); }
-  to { opacity: 1; transform: scale(1.06); }
-}
-.gj-preloader-logo {
-  position: relative;
-  z-index: 1;
-  filter: drop-shadow(0 8px 22px rgba(140, 100, 30, 0.14));
-}
-.gj-preloader-logo img {
-  width: clamp(11.5rem, 17vw, 15rem);
-  height: auto;
 }
 .gj-preloader-bar {
   position: relative;

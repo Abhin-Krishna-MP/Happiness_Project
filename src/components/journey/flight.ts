@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3, MathUtils } from "three";
+import { CatmullRomCurve3, Quaternion, Vector3, MathUtils } from "three";
 import { clamp, ease } from "./timeline";
 
 export type Rig = {
@@ -60,40 +60,75 @@ export function cameraPose(p: number, aspect: number) {
   };
 }
 
-// Continuous arc-length follow-the-leader silk rail:
-//   [0..10]  exact opening wrap around the carved arch (visible at p = 0)
-//   [10..15] rotates smoothly up & forward over the outer upper-right arch shoulder (zero stone collision)
-//   [15..22] glides dead-center straight through the clear arch opening into Munnar's hills
+// Continuous arc-length follow-the-leader silk rail matching the reference opening wrap:
+//   [0..13]  sculptural S-wrap around the carved arch with both ends tucked cleanly behind stone at p = 0
+//   [13..22] unspools smoothly behind the upper-right arch shoulder and glides straight through the open vault into Munnar
 const railCurve = new CatmullRomCurve3(
   [
-    [1.80, 2.22, 2.02], // -1: hidden cleanly behind the left carved pilaster (no visible cut end at p = 0)
-    [1.30, 2.15, 2.15], // 0: emerges from behind the left pillar edge against the sunlit cream wall
-    [0.42, 1.82, 2.92], // 1: sweeping outward left
-    [0.06, 1.18, 3.68], // 2: wide left outer bend
-    [0.78, 0.72, 4.08], // 3: lower-left sweep
-    [1.80, 0.62, 4.18], // 4: IN FRONT of left carved pilaster
-    [3.18, 0.42, 4.22], // 5: sleek low U-dip across arch opening
-    [4.52, 0.85, 4.16], // 6: sweeping diagonally up & right
-    [5.68, 1.98, 3.98], // 7: IN FRONT of right carved pilaster
-    [6.82, 3.22, 3.50], // 8: wide right sweep
-    [6.68, 4.38, 2.68], // 9: upper-right inward curl
-    [5.25, 5.18, 2.04], // 10: tucked cleanly BEHIND upper-right arch ring (END of p = 0 wrap)
-    [5.18, 5.45, 2.38], // 11: glides gracefully forward along inner-upper arch curve
-    [4.45, 4.95, 3.05], // 12: sweeps inward toward arch center
-    [3.88, 3.85, 3.15], // 13: smooth S-curve lead-in above center
-    [3.58, 2.65, 2.65], // 14: guides smoothly into arch opening
-    [3.61, 1.85, 1.65], // 15: glides straight through barrel vault
-    [3.61, 1.45, 0.35], // 16: exits arch cleanly
-    [3.55, 1.05, -2.5], // 17: emerging straight into Munnar hills
-    [2.65, -0.25, -8.0], // 18
-    [0.85, -1.95, -15.0], // 19
-    [1.85, -3.3, -23.0], // 20
-    [3.1, -3.65, -31.0], // 21
+    [1.48, 3.04, 2.18], // 0: tucked cleanly behind the left carved pilaster below the capital
+    [0.92, 2.86, 2.48], // 1: emerges cleanly left of pillar
+    [0.24, 2.40, 2.98], // 2: outer-left upper bend (turns smoothly around into sharp silk fold)
+    [0.22, 1.66, 3.58], // 3: far-left fold edge descending forward
+    [1.14, 1.24, 4.02], // 4: crisp silk sweep crossing in front of left pillar
+    [2.18, 0.96, 4.22], // 5: twisting smoothly into the lower U-cup
+    [3.52, 0.58, 4.22], // 6: sleek rounded U-bottom center right above progress bar
+    [4.46, 0.96, 4.14], // 7: curving diagonally up-right past inner opening
+    [5.28, 1.76, 4.02], // 8: ascending diagonally across right pillar
+    [6.28, 2.74, 3.84], // 9: lush wide billowing band crossing right pillar
+    [7.22, 3.74, 3.44], // 10: dramatic far-right outer sweep
+    [7.28, 4.58, 2.94], // 11: crisp 3D fold apex on far right (ribbon turns over behind itself)
+    [6.54, 5.26, 2.48], // 12: tucked dark-amber upper fold sweeping back left
+    [5.38, 5.20, 2.12], // 13: END of p = 0 wrap — tucked cleanly behind right arch shoulder & vines
+    [4.55, 4.88, 1.88], // 14: sweeps behind upper vault edge into arch opening on scroll
+    [3.76, 3.95, 1.98], // 15: enters the open barrel vault from above
+    [3.61, 2.85, 1.75], // 16: dead-center clear glide through barrel vault
+    [3.61, 1.85, 0.85], // 17: exits arch cleanly
+    [3.55, 1.15, -2.2], // 18: emerging straight into Munnar hills
+    [2.65, -0.25, -8.0], // 19
+    [0.85, -1.95, -15.0], // 20
+    [1.85, -3.3, -23.0], // 21
+    [3.1, -3.65, -31.0], // 22
   ].map((v) => new Vector3(...v)),
 );
-// Exact normalized arc-length fraction where control point 10 sits behind the upper-right arch shoulder
-const RAIL_OPEN_END = 0.252;
-const RAIL_EXIT_TAIL = 0.58; // keeps trailing end flowing into the arch opening at p = 0.19
+// Exact normalized arc-length fraction where control point 13 sits tucked behind the right arch shoulder
+const RAIL_OPEN_END = 0.274;
+const RAIL_EXIT_TAIL = 0.61; // keeps trailing end flowing smoothly into the arch opening at p = 0.19
+const RAIL_FRAME_SAMPLES = 256;
+const railFrames: Vector3[] = (() => {
+  // Build a rotation-minimizing (Bishop) frame in world space so the ribbon orientation
+  // glides physically along the rail with zero flips, pinches, or frame-dependent jumps.
+  const tangents = Array.from({ length: RAIL_FRAME_SAMPLES + 1 }, (_, i) =>
+    railCurve.getTangentAt(i / RAIL_FRAME_SAMPLES).normalize(),
+  );
+  const frames = Array.from({ length: RAIL_FRAME_SAMPLES + 1 }, () => new Vector3());
+  // Anchor frame at the opening bottom U-dip (pt 6) facing +Z (broadside toward camera).
+  const anchor = Math.round(RAIL_FRAME_SAMPLES * 0.12);
+  frames[anchor].set(0, 1, 0).addScaledVector(tangents[anchor], -tangents[anchor].y).normalize();
+  const q = new Quaternion();
+  for (let i = anchor + 1; i <= RAIL_FRAME_SAMPLES; i++) {
+    q.setFromUnitVectors(tangents[i - 1], tangents[i]);
+    frames[i].copy(frames[i - 1]).applyQuaternion(q);
+    frames[i].addScaledVector(tangents[i], -tangents[i].dot(frames[i])).normalize();
+  }
+  for (let i = anchor - 1; i >= 0; i--) {
+    q.setFromUnitVectors(tangents[i + 1], tangents[i]);
+    frames[i].copy(frames[i + 1]).applyQuaternion(q);
+    frames[i].addScaledVector(tangents[i], -tangents[i].dot(frames[i])).normalize();
+  }
+  return frames;
+})();
+export function railRange(p: number) {
+  const slide = ease(0.008, 0.185, p);
+  return {
+    tail: lerp(0, RAIL_EXIT_TAIL, slide),
+    head: lerp(RAIL_OPEN_END, 1, slide),
+  };
+}
+export function railFrame(s: number, target: Vector3) {
+  const f = clamp(s) * RAIL_FRAME_SAMPLES;
+  const i = Math.min(RAIL_FRAME_SAMPLES - 1, Math.floor(f));
+  return target.copy(railFrames[i]).lerp(railFrames[i + 1], f - i).normalize();
+}
 export const rows = 168,
   cols = 28;
 export function silkState(p: number) {
@@ -115,11 +150,9 @@ export function center(row: number, p: number, s: ReturnType<typeof silkState>, 
   const rising = ease(0.701 - 0.003 * (d - 58), 0.747 - 0.003 * (d - 58), p) * ease(0.636, 0.692, p);
   const y = ground + 0.045 + high + rising * (5.87 + 0.48 * Math.cos(u * 18)) - s.finish * (1 - u) * 1.4;
 
-  // Follow-the-leader sliding window along railCurve: leading end rotates over the arch and
+  // Follow-the-leader sliding window along railCurve: leading end sweeps over the front of the arch and
   // enters straight through the opening while the trailing end follows the exact same path.
-  const slide = ease(0.008, 0.185, p);
-  const tail = lerp(0, RAIL_EXIT_TAIL, slide);
-  const head = lerp(RAIL_OPEN_END, 1, slide);
+  const { tail, head } = railRange(p);
   railCurve.getPointAt(lerp(tail, head, u), target);
 
   target.x = lerp(target.x, lerp(x, 1.58 + 2.3 * Math.sin(u * 7), s.lift), s.hills);

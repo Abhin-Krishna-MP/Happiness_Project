@@ -66,7 +66,7 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
       setIntroDone(true);
       return;
     }
-    const timer = window.setTimeout(() => setIntroDone(true), 2200);
+    const timer = window.setTimeout(() => setIntroDone(true), 3100);
     return () => window.clearTimeout(timer);
   }, []);
   const [panel, setPanel] = useState<PanelRequest | null>(null);
@@ -602,27 +602,112 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             <div className="gj-preloader-logo">
               <img src="/brand/logo-lockup-nobird.png" alt="" width={800} height={413} />
               <img src="/brand/logo-bird-layer.png" alt="" width={800} height={413} className="gj-preloader-bird-perch" />
-              <svg className="gj-preloader-bird-flyer" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+              <span className="gj-preloader-sparkle" aria-hidden="true" />
+              <svg className="gj-preloader-bird-flyer" viewBox="0 0 93 98" fill="none" aria-hidden="true">
                 <defs>
-                  <linearGradient id="gj-bird-grad" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#0b6e78" />
-                    <stop offset="55%" stopColor="#149f96" />
-                    <stop offset="100%" stopColor="#5ec47d" />
+                  <linearGradient id="gj-bird-body-grad" x1="8" y1="96" x2="78" y2="28" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#0e6487" />
+                    <stop offset="32%" stopColor="#0d8290" />
+                    <stop offset="68%" stopColor="#1ca08c" />
+                    <stop offset="100%" stopColor="#58ba8d" />
                   </linearGradient>
-                  <linearGradient id="gj-wing-grad" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#0f8c8a" />
-                    <stop offset="100%" stopColor="#7ad17a" />
+                  <linearGradient id="gj-bird-wing-front-grad" x1="2" y1="12" x2="46" y2="54" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#0c858b" />
+                    <stop offset="50%" stopColor="#11988e" />
+                    <stop offset="100%" stopColor="#26aa89" />
+                  </linearGradient>
+                  <linearGradient id="gj-bird-wing-back-grad" x1="33" y1="1" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#7ec997" />
+                    <stop offset="50%" stopColor="#3ca882" />
+                    <stop offset="100%" stopColor="#1a928a" />
+                  </linearGradient>
+                  <linearGradient id="gj-bird-feather-edge" x1="0" y1="12" x2="36" y2="44" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#075469" />
+                    <stop offset="100%" stopColor="#108882" />
+                  </linearGradient>
+                  <linearGradient id="gj-bird-throat-sheen" x1="56" y1="30" x2="66" y2="54" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#9ce0ad" stopOpacity="0.72" />
+                    <stop offset="55%" stopColor="#2fb58e" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#0c6f82" stopOpacity="0" />
                   </linearGradient>
                 </defs>
-                <g className="gj-wing gj-wing-back">
-                  <path d="M56 50 C44 26, 46 12, 54 6 C60 22, 62 36, 62 48 Z" fill="url(#gj-wing-grad)" opacity="0.82" />
-                </g>
-                <path
-                  d="M22 92 C34 74, 42 58, 56 46 C64 38, 72 34, 79 37 C84 39, 94 37, 106 37 C94 40, 86 43, 81 47 C78 58, 66 72, 46 80 C36 84, 28 88, 22 92 Z"
-                  fill="url(#gj-bird-grad)"
-                />
-                <g className="gj-wing gj-wing-front">
-                  <path d="M54 52 C34 38, 22 24, 18 10 C32 20, 48 32, 60 46 Z" fill="url(#gj-wing-grad)" />
+                <g className="gj-bird-rig">
+                  <g className="gj-wing gj-wing-back">
+                    <path
+                      d="M47 36 C45 24, 39.5 10.5, 33 1 C27.5 8.5, 25 17, 26.5 25.5 C33.5 27.5, 41 30.5, 47 36 Z"
+                      fill="url(#gj-bird-wing-back-grad)"
+                    />
+                    <g className="gj-wing-back-tips gj-bird-flight-detail">
+                      <path
+                        d="M33 1 C30.5 7, 29 14, 29.5 21 C31.5 18, 33.5 10, 33 1 Z"
+                        fill="#b8e8bf"
+                        opacity="0.38"
+                      />
+                      <path
+                        d="M28.5 11.5 C26.5 15.5, 26 20, 27 25 M32.5 8 C31.5 13, 31.5 19, 32.5 24 M36.5 10 C36.5 15, 37 21, 38.5 26"
+                        stroke="#197870"
+                        strokeWidth="0.9"
+                        strokeLinecap="round"
+                        opacity="0.42"
+                      />
+                    </g>
+                  </g>
+                  <g className="gj-tail-fan gj-bird-flight-detail">
+                    <path
+                      d="M27 66 C17 73, 9 82, 2.5 92.5 C10 86, 17 79, 25 74 Z"
+                      fill="#0b627f"
+                      opacity="0.78"
+                    />
+                  </g>
+                  <g className="gj-bird-feet gj-bird-flight-detail" stroke="#0d4a58" strokeWidth="1.5" strokeLinecap="round">
+                    <path d="M47 64 L45 70 M45 70 L42 71 M45 70 L46 72" />
+                    <path d="M51 62 L50 68 M50 68 L47 69 M50 68 L51 70" />
+                  </g>
+                  <path
+                    className="gj-bird-body"
+                    d="M7 97 C10.5 81, 16.5 68.5, 27.5 58 C34 52, 41 44, 47 36 C50 32, 54 30, 58 28 C62 26, 66 27, 70 30 C76 31, 83 30.5, 91 31.3 C84 32.8, 77 33.4, 71 35 C67 37, 65 41, 63 47 C61 55, 57 62, 49 67 C41 72, 31 73, 22 79 C15 84, 10 90, 7 97 Z"
+                    fill="url(#gj-bird-body-grad)"
+                  />
+                  <path
+                    className="gj-bird-flight-detail"
+                    d="M66 31 C68 35, 65 44, 60 52 C56 58, 51 62, 46 65 C51 60, 56 53, 59 44 C61 38, 62 33, 66 31 Z"
+                    fill="url(#gj-bird-throat-sheen)"
+                  />
+                  <path
+                    className="gj-bird-flight-detail"
+                    d="M71 31.5 C78 30.9, 85 30.8, 91.5 31.3 C85 32.3, 78 32.8, 71.5 33.4 Z"
+                    fill="#144955"
+                    opacity="0.72"
+                  />
+                  <g className="gj-bird-flight-detail">
+                    <circle cx="64.2" cy="31.2" r="1.7" fill="#0d2a33" />
+                    <circle cx="64.8" cy="30.6" r="0.6" fill="#f7fffb" />
+                  </g>
+                  <g className="gj-wing gj-wing-front">
+                    <path
+                      d="M46 39 C40 31, 30 25.5, 19 21.5 C10.5 18.5, 4.5 14.5, 1 11 C1.8 23.5, 4.8 35.5, 11.5 44.5 C18 52.5, 25.5 55.8, 31 56 C37 51, 42 45, 46 39 Z"
+                      fill="url(#gj-bird-wing-front-grad)"
+                    />
+                    <g className="gj-wing-front-tips gj-bird-flight-detail">
+                      <path
+                        d="M1 11 C8.5 18.5, 19 24.5, 34 30.5 C23.5 26.5, 12 22.5, 2.5 16.5 Z"
+                        fill="url(#gj-bird-feather-edge)"
+                        opacity="0.52"
+                      />
+                      <path
+                        d="M4.5 24.5 C12 31.5, 21 36, 33 40 M6.5 33.5 C13.5 39, 21.5 43.5, 30.5 46.5 M10.5 42 C16.5 46.5, 23 50, 29.5 52.5"
+                        stroke="#0a5a68"
+                        strokeWidth="0.95"
+                        strokeLinecap="round"
+                        opacity="0.44"
+                      />
+                      <path
+                        d="M1.2 11.2 C2.8 17.5, 6 22.5, 11 26.5 C6.5 21, 4.2 16, 3.2 11.8 Z"
+                        fill="#78d4aa"
+                        opacity="0.34"
+                      />
+                    </g>
+                  </g>
                 </g>
               </svg>
             </div>
