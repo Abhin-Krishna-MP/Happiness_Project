@@ -1,5 +1,16 @@
 # The Golden Journey · real-time verification
 
+## Daylight lighting and composition · 22 December 2026
+
+[Stone entrance](qa/daylight/entrance.jpg) · [Reception aisle](qa/daylight/aisle.jpg) · [Events on a phone](qa/daylight/events-phone.jpg)
+
+The entrance and reception share a directional light with cached shadows. The coach reflects a panorama built from the local palm and hill textures. Four butterflies visit selected flower arrangements along the red carpet. The camera now keeps the distant ridge visible through the arch on narrow screens. Removing whole plant meshes from the tent area cleared stray fronds above the canopy.
+
+- Local Chrome with SwiftShader rendered the full WebGL journey at 768 × 1024. The Playwright matrix sampled nine positions including the Events stop at 78%, the aisle at 84% and the return to the opening. It retained one canvas, opened and closed the Munnar form, restored focus and reported no horizontal overflow, page errors or shader errors.
+- Checked the final opening and Events framing at 390 × 844, 768 × 1024 and 1440 × 900 with reduced motion enabled. The phone view keeps the sky behind the title and the tablet button clears the arch. These checks used simulated viewports. Physical devices and hardware GPU performance remain untested.
+- With motion enabled at 1440 × 900, the text shading faded to zero as the camera moved down the aisle from 84% to 88%. Neither frame had horizontal overflow or shader errors.
+- TypeScript passed. Vitest passed 63 tests and skipped 38 database-dependent tests.
+
 ## What changed
 
 The first homepage used prepared stills with a translucent ribbon between them. The live path now mounts one React Three Fiber canvas and keeps the same indexed surface throughout the trip.

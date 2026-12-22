@@ -125,6 +125,13 @@
     linear-gradient(0deg, #f7ecda96 0%, #f7ecda33 7%, transparent 15%);
 }
 
+@media (max-aspect-ratio: 3/4) {
+  /* The portrait layout has no etched skyline. Keep both pillars and the path clear. */
+  .gj-stage[data-chapter="opening"] .gj-grade {
+    background: linear-gradient(180deg, transparent 10%, #fff6e747 30%, transparent 57%);
+  }
+}
+
 /* Opening-only exact botanical corners & etched heritage skyline */
 .gj-opening-decor {
   position: absolute;
@@ -1238,6 +1245,9 @@
     text-align: center;
     align-items: center;
   }
+  @media (min-width: 540px) {
+    .gj-copy-opening { top: clamp(8rem, 14svh, 10rem); }
+  }
   .gj-copy-opening .gj-line-0 { font-size: clamp(1.95rem, 6.2vw, 3.1rem); margin-left: 0; }
   .gj-copy-opening .gj-line-1 { font-size: clamp(3.1rem, 11vw, 5.1rem); letter-spacing: -2px; }
   .gj-copy-opening .gj-line-2 { font-size: clamp(2.5rem, 8.8vw, 4.1rem); }
@@ -2283,6 +2293,7 @@
 /* Keep the moving 3D aisle clear to the right of the title. */
 .gj-stage[data-chapter="vehicles"] .gj-grade::after,
 .gj-stage[data-chapter="events"] .gj-grade::after {
+  opacity: var(--gj-copy, 1);
   background: linear-gradient(90deg, #102319cf, #17251d95 30%, transparent 57%);
 }
 @media (max-aspect-ratio: 3/4) {

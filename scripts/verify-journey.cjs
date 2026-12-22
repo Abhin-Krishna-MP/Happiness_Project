@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const base = process.env.HP_URL || "http://127.0.0.1:3100";
 const chromepath = process.env.HP_CHROME || "/usr/bin/google-chrome";
-const positions = [0, 6, 12, 17, 22, 30, 38, 43, 48, 56, 64, 70, 76, 84, 92, 100];
+const positions = [0, 6, 12, 17, 22, 30, 38, 43, 48, 56, 64, 70, 78, 84, 92, 100];
 const sizes = [
   [1440, 900],
   [390, 844],
@@ -55,7 +55,7 @@ async function clickChapter(page, label) {
   await chapter(page, label).click();
   await waitChapter(page, label.toLowerCase());
   // Slow WebGL frames can leave smooth scrolling in flight after the label changes.
-  const stop = { Tours: .30, Vehicles: .56, Events: .84 }[label];
+  const stop = { Tours: .30, Vehicles: .56, Events: .78 }[label];
   await page.waitForFunction((target) => {
     const travel = document.querySelector(".gj").offsetHeight - document.querySelector(".gj-stage").offsetHeight;
     return Math.abs(scrollY - target * travel) < 1;
@@ -154,7 +154,7 @@ async function monitor(page) {
     assert.equal((await seen(page))[0], "opening");
     await page.evaluate(() => (window.initialCanvas = document.querySelector("canvas")));
     const shots = [];
-    for (const pct of width === 768 ? [0, 17, 30, 43, 56, 70, 84, 100] : positions) {
+    for (const pct of width === 768 ? [0, 17, 30, 43, 56, 70, 78, 84, 100] : positions) {
       await scroll(page, pct / 100);
       await page.waitForFunction(
         (t) => Math.abs(+document.querySelector(".gj-stage").style.getPropertyValue("--gj-progress") - t) < 0.002,
@@ -175,7 +175,7 @@ async function monitor(page) {
       console.log(width, pct, visible[0]);
       await shot(page, path + "/" + String(pct).padStart(3, "0") + ".jpg");
     }
-    for (const p of [0.56, 0.3, 0.84, 0.03, 1, 0.3]) {
+    for (const p of [0.56, 0.3, 0.78, 0.03, 1, 0.3]) {
       await scroll(page, p);
       await page.waitForTimeout(70);
     }

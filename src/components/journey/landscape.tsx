@@ -378,7 +378,10 @@ export function Landscape({ rig, software }: Control & { software: boolean }) {
     const distance = 138 + camera.position.z * .15;
     const halfFov = T.MathUtils.degToRad((camera as T.PerspectiveCamera).fov / 2);
     const top = distance * Math.tan(halfFov + camera.rotation.x);
-    photo.position.set(0, camera.position.y + Math.max(1, top * 1.12 - h * .58), camera.position.z - distance);
+    // Through the arch only the middle of the plate is visible. Leave the
+    // mountain ridge at eye level until the camera clears the vaulted ceiling.
+    const lift = ease(.1, .17, p) * Math.max(0, top * 1.12 - h * .58 - 1);
+    photo.position.set(0, camera.position.y + 1 + lift, camera.position.z - distance);
     photo.scale.set(h * 2.4, h * 1.16, 1);
     photo.material.color.setRGB(1 - .39 * dusk, 1 - .55 * dusk, 1 - .65 * dusk);
     road.current.visible = roadShow > 0.002;

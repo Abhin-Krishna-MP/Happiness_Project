@@ -28,27 +28,33 @@ function inVenue(x: number, z: number) {
   return x > -11.5 && x < 15.8 && z > -104.8 && z < -74.5;
 }
 
-// Strip only the triangles of a merged plant cutout mesh whose centroid falls inside the venue clear zone.
+// Each plant is a connected grid in the merged mesh. Exclude the whole
+// grid if it enters the venue, so isolated leaves cannot float over the tent.
 function stripVenueCutouts(source: T.Mesh) {
   const src = source.geometry;
   const idx = src.getIndex();
   const pos = src.getAttribute("position");
   if (!idx || !pos) return src;
-  const mw = source.matrixWorld;
-  const a = new T.Vector3();
-  const b = new T.Vector3();
-  const c = new T.Vector3();
+  const neighbors: number[][] = Array.from({ length: pos.count }, () => []);
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+    neighbors[a].push(b, c);
+    neighbors[b].push(a);
+    neighbors[c].push(a);
+  }
+  const point = new T.Vector3();
+  const excluded = new Set<number>();
+  for (let i = 0; i < pos.count; i++) {
+    point.fromBufferAttribute(pos, i).applyMatrix4(source.matrixWorld);
+    if (inVenue(point.x, point.z)) excluded.add(i);
+  }
+  // Set iteration also visits newly added vertices, filling each connected grid.
+  for (const i of excluded) {
+    for (const neighbor of neighbors[i]) excluded.add(neighbor);
+  }
   const kept: number[] = [];
   for (let i = 0; i < idx.count; i += 3) {
-    const i0 = idx.getX(i);
-    const i1 = idx.getX(i + 1);
-    const i2 = idx.getX(i + 2);
-    a.fromBufferAttribute(pos, i0).applyMatrix4(mw);
-    b.fromBufferAttribute(pos, i1).applyMatrix4(mw);
-    c.fromBufferAttribute(pos, i2).applyMatrix4(mw);
-    const cx = (a.x + b.x + c.x) / 3;
-    const cz = (a.z + b.z + c.z) / 3;
-    if (!inVenue(cx, cz)) kept.push(i0, i1, i2);
+    if (!excluded.has(idx.getX(i))) kept.push(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
   }
   const geo = src.clone();
   geo.setIndex(kept);
