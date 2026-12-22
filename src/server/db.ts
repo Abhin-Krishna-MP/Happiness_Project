@@ -1,4 +1,6 @@
 import "server-only";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 
@@ -9,6 +11,13 @@ export function db(): PrismaClient {
   if (!g.__prisma) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not configured");
+    if (!process.env.PRISMA_QUERY_ENGINE_LIBRARY && process.platform === "linux") {
+      const candidate = path.join(
+        process.cwd(),
+        "src/generated/prisma/libquery_engine-rhel-openssl-3.0.x.so.node",
+      );
+      if (existsSync(candidate)) process.env.PRISMA_QUERY_ENGINE_LIBRARY = candidate;
+    }
     g.__prisma = new PrismaClient({ datasourceUrl: url });
   }
   return g.__prisma;
