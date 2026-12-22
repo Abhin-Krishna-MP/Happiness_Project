@@ -28,7 +28,7 @@ const config: NextConfig = {
   devIndicators: false,
   reactStrictMode: true,
   outputFileTracingIncludes: {
-    "/*": ["./src/generated/prisma/**/*"],
+    "/**": ["./src/generated/prisma/**/*"],
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } }, // image uploads are capped at 3 MB in the app
   images: { remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }] },
