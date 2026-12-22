@@ -16,7 +16,7 @@
 | `REQUIRE_DATABASE=1` | fail loudly instead of silently showing demo content |
 
 ## 3. Deploy on Vercel
-Import the repo, framework Next.js, build `npm run build` (runs `prisma generate` via postinstall). `vercel.json` schedules the outbox every 5 minutes (Vercel Hobby only allows daily crons — use Pro, or call the route from an external scheduler with the bearer secret).
+Import the repo, framework Next.js, build `npm run build` (runs `prisma generate` via postinstall). `vercel.json` schedules the outbox once daily at midnight UTC (`0 0 * * *`) for Vercel Hobby compatibility (for faster delivery, upgrade to Pro and use `*/5 * * * *`, or call `/api/cron/outbox` from an external scheduler with the bearer secret).
 Add the domain, force HTTPS (HSTS header is already set).
 
 ## 4. Before announcing
