@@ -226,15 +226,18 @@
   backdrop-filter: blur(8px);
   color: var(--gj-ink);
 }
-.gj-top-nav button {
+.gj-top-nav :is(button, a) {
   position: relative;
+  display: inline-flex;
+  align-items: center;
   min-height: 40px;
   padding: 0 clamp(0.95rem, 1.45vw, 1.45rem);
   border-radius: 30px;
   font: 500 clamp(.92rem, 1.15vw, 1.12rem)/1 var(--gj-serif);
   color: var(--gj-ink);
+  text-decoration: none;
 }
-.gj-top-nav button + button::before {
+.gj-top-nav :is(button, a) + :is(button, a)::before {
   content: "";
   position: absolute;
   left: 0;
@@ -245,11 +248,11 @@
   transform: translateY(-50%);
   pointer-events: none;
 }
-.gj-top-nav button[aria-current="page"]::before,
-.gj-top-nav button[aria-current="page"] + button::before {
+.gj-top-nav :is(button, a)[aria-current="page"]::before,
+.gj-top-nav :is(button, a)[aria-current="page"] + :is(button, a)::before {
   display: none;
 }
-.gj-top-nav button[aria-current="page"] {
+.gj-top-nav :is(button, a)[aria-current="page"] {
   background: linear-gradient(#0f5a2a, #073a1a);
   background-color: #0b4a22;
   color: #fff;
@@ -258,7 +261,7 @@
   box-shadow: 0 0 0 1.5px #d4a334, 0 3px 8px rgba(0, 50, 20, 0.35);
   margin-inline: 2px;
 }
-.gj-top-nav button:not([aria-current="page"]):hover {
+.gj-top-nav :is(button, a):not([aria-current="page"]):hover {
   color: #a67418;
 }
 
@@ -1231,7 +1234,7 @@
     justify-self: center;
     padding: 3px;
   }
-  .gj-top-nav button {
+  .gj-top-nav :is(button, a) {
     min-height: 36px;
     padding: 0 .85rem;
     font-size: .88rem;

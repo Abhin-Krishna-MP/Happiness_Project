@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { content } from "@/lib/content";
-import { media } from "@/lib/content/media";
 import { FleetCatalogueClient } from "@/components/fleet/fleet-catalogue-client";
-import { PageHero } from "@/components/ui/page-hero";
 
 export const metadata: Metadata = {
   title: "Traveller, Bus, Urbania & Innova Rental in Thrissur",
@@ -13,20 +11,5 @@ export const metadata: Metadata = {
 
 export default async function FleetPage() {
   const vehicles = await content.listVehicles();
-  return (
-    <>
-      <PageHero
-        eyebrow="Fleet & transport"
-        title={
-          <>
-            The right vehicle <em>for every group.</em>
-          </>
-        }
-        intro="Every trip comes with an experienced driver. Availability and pricing are confirmed by our team for your dates."
-        image={media.heroTransfers}
-        crumbs={[{ label: "Fleet", href: "/fleet" }]}
-      />
-      <FleetCatalogueClient vehicles={vehicles} />
-    </>
-  );
+  return <FleetCatalogueClient vehicles={vehicles} />;
 }

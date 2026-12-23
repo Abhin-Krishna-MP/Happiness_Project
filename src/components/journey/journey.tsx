@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useSiteState } from "@/components/providers/site-state";
 import { Logo } from "@/components/ui/logo";
@@ -316,11 +317,11 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     if (scene.id === "opening") open({ type: "tours" }, event.currentTarget);
     else open({ type: scene.id === "closing" ? "contact" : scene.id }, event.currentTarget);
   };
-  const topNavItems: { label: string; target?: Chapter; active: boolean; onClick: (e: React.MouseEvent<HTMLButtonElement>) => void }[] = [
-    { label: "Home", target: "opening", active: scene.id === "opening", onClick: () => go("opening") },
-    { label: "Fleet", target: "vehicles", active: scene.id === "vehicles", onClick: () => go("vehicles") },
-    { label: "Services", target: "tours", active: scene.id === "tours" || scene.id === "events", onClick: () => go("tours") },
-    { label: "Contact", active: panel?.type === "contact", onClick: (e) => open({ type: "contact" }, e.currentTarget) },
+  const topNavItems: { label: string; href?: string; active: boolean; onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void }[] = [
+    { label: "Home", active: scene.id === "opening", onClick: () => go("opening") },
+    { label: "Fleet", href: "/fleet", active: scene.id === "vehicles" },
+    { label: "Services", href: "/packages", active: scene.id === "tours" || scene.id === "events" },
+    { label: "Contact", href: "/contact", active: panel?.type === "contact" },
   ];
   const serviceRail = [
     { num: "01", id: "tours" as Chapter, label: "TOURS", aria: "Tours", start: 0, span: 0.43 },
@@ -416,16 +417,26 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
             <Logo variant="lockup" />
           </button>
           <nav className="gj-top-nav" aria-label="Primary navigation">
-            {topNavItems.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                aria-current={item.active ? "page" : undefined}
-                onClick={item.onClick}
-              >
-                {item.label}
-              </button>
-            ))}
+            {topNavItems.map((item) =>
+              item.href ? (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-current={item.active ? "page" : undefined}
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <button
+                  key={item.label}
+                  type="button"
+                  aria-current={item.active ? "page" : undefined}
+                  onClick={item.onClick}
+                >
+                  {item.label}
+                </button>
+              ),
+            )}
           </nav>
           <button
             className="gj-button gj-enquire"

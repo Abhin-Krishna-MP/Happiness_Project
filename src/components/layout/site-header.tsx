@@ -395,10 +395,10 @@ export function SiteHeader({ phoneE164, whatsappHref }: { phoneE164: string; wha
       {/* Mobile bottom tab bar */}
       <MobileBottomNav phoneE164={phoneE164} />
 
-      {/* Desktop floating utilities (hidden over Hero to preserve unobstructed storytelling) */}
+      {/* Floating contact stack & concierge dialog (hidden over Hero to preserve unobstructed storytelling) */}
       <div hidden={atHeroTop}>
         <WhatsAppFab />
-        <AssistantWidget />
+        <AssistantWidget hideTrigger />
       </div>
     </>
   );
