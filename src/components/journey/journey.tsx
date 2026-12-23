@@ -318,10 +318,10 @@ export function Journey({ estimator }: { estimator: ReactNode }) {
     else open({ type: scene.id === "closing" ? "contact" : scene.id }, event.currentTarget);
   };
   const topNavItems: { label: string; href?: string; active: boolean; onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void }[] = [
-    { label: "Home", active: scene.id === "opening", onClick: () => go("opening") },
-    { label: "Fleet", href: "/fleet", active: scene.id === "vehicles" },
-    { label: "Services", href: "/packages", active: scene.id === "tours" || scene.id === "events" },
-    { label: "Contact", href: "/contact", active: panel?.type === "contact" },
+    { label: "Home", active: true, onClick: () => go("opening") },
+    { label: "Fleet", href: "/fleet", active: false },
+    { label: "Services", href: "/packages", active: false },
+    { label: "Contact", href: "/contact", active: false },
   ];
   const serviceRail = [
     { num: "01", id: "tours" as Chapter, label: "TOURS", aria: "Tours", start: 0, span: 0.43 },

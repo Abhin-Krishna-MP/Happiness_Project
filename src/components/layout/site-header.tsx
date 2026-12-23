@@ -31,6 +31,13 @@ export function SiteHeader({ phoneE164, whatsappHref }: { phoneE164: string; wha
   const langRef = useRef<HTMLDivElement>(null);
 
   const atHeroTop = pathname === "/" && !passedHero;
+  const isFleetPage = pathname === "/fleet" || pathname.startsWith("/fleet/");
+  const isServicePage =
+    pathname === "/packages" ||
+    pathname.startsWith("/packages/") ||
+    pathname === "/events" ||
+    pathname.startsWith("/events/");
+  const useHomePillNav = isFleetPage || isServicePage;
 
   useEffect(() => {
     if (pathname !== "/") {
@@ -92,6 +99,90 @@ export function SiteHeader({ phoneE164, whatsappHref }: { phoneE164: string; wha
     closeTimer.current = setTimeout(() => setOpen(null), 150);
   };
   const closeMobile = () => setMobile(false);
+
+  if (useHomePillNav) {
+    const pillNavItems = [
+      { label: "Home", href: "/", active: false },
+      { label: "Fleet", href: "/fleet", active: isFleetPage },
+      { label: "Services", href: "/packages", active: isServicePage },
+      { label: "Contact", href: "/contact", active: false },
+    ];
+    const enquiryKind = isFleetPage ? "VEHICLE" : pathname.startsWith("/events") ? "EVENT" : "TOUR";
+
+    return (
+      <>
+        <header className="fixed inset-x-0 top-0 z-50 grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-2 px-[clamp(0.85rem,4.2vw,5.2rem)] pt-[max(0.75rem,env(safe-area-inset-top))] md:grid-cols-[1fr_auto_1fr] md:gap-x-[clamp(1rem,3vw,3rem)] md:pt-[max(1.1rem,env(safe-area-inset-top))]">
+          <Link
+            href="/"
+            aria-label="Happiness Project home"
+            className="inline-flex min-h-[44px] w-fit items-center justify-self-start"
+          >
+            <Logo variant="lockup" className="w-[clamp(5.8rem,8.5vw,9rem)]" />
+          </Link>
+
+          <nav
+            aria-label="Primary navigation"
+            className="col-span-2 row-start-2 flex h-[44px] items-center justify-self-center rounded-[40px] bg-[rgba(255,252,244,0.94)] px-[3px] text-[#122d22] shadow-[0_4px_16px_rgba(140,100,30,0.18),inset_0_0_0_1px_rgba(255,255,255,0.95)] backdrop-blur-[8px] md:col-span-1 md:col-start-2 md:row-start-1 md:h-[54px] md:px-[8px]"
+          >
+            {pillNavItems.map((item, idx) => {
+              const prevActive = idx > 0 && pillNavItems[idx - 1].active;
+              const showDivider = idx > 0 && !item.active && !prevActive;
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-current={item.active ? "page" : undefined}
+                  className={cn(
+                    "relative inline-flex items-center rounded-[30px] font-display font-medium leading-none no-underline transition-colors",
+                    item.active
+                      ? "mx-[2px] h-[36px] bg-gradient-to-b from-[#0f5a2a] to-[#073a1a] bg-[#0b4a22] px-[clamp(1.1rem,1.85vw,1.85rem)] text-[0.88rem] text-white shadow-[0_0_0_1.5px_#d4a334,0_3px_8px_rgba(0,50,20,0.35)] md:h-[42px] md:text-[clamp(.92rem,1.15vw,1.12rem)]"
+                      : "min-h-[36px] px-[clamp(0.85rem,1.45vw,1.45rem)] text-[0.88rem] text-[#122d22] hover:text-[#a67418] md:min-h-[40px] md:text-[clamp(.92rem,1.15vw,1.12rem)]",
+                  )}
+                >
+                  {showDivider && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 top-1/2 h-[18px] w-px -translate-y-1/2 bg-[#dec07a]"
+                    />
+                  )}
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => openEnquiry({ kind: enquiryKind })}
+            className="col-start-2 row-start-1 inline-flex min-h-[40px] w-fit items-center justify-center gap-3 justify-self-end whitespace-nowrap rounded-[40px] bg-gradient-to-b from-[#0f5a2a] to-[#063617] px-[1.1rem] font-display text-[0.92rem] font-medium leading-none text-white shadow-[0_0_0_2.5px_#d9a52b,0_6px_14px_rgba(60,50,0,0.3)] transition hover:-translate-y-[1px] hover:brightness-[1.08] md:col-start-3 md:min-h-[54px] md:px-8 md:text-[1.25rem]"
+          >
+            <span>Enquire</span>
+            <svg
+              width="24"
+              height="14"
+              viewBox="0 0 24 14"
+              fill="none"
+              stroke="#fff"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="h-[14px] w-[22px] shrink-0"
+            >
+              <path d="M1 7h21M16 1l6 6-6 6" />
+            </svg>
+          </button>
+        </header>
+
+        <MobileBottomNav phoneE164={phoneE164} />
+
+        <div>
+          <WhatsAppFab />
+          <AssistantWidget hideTrigger />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

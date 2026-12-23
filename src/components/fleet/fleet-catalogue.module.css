@@ -1,0 +1,158 @@
+.vc {
+  container-type: inline-size;
+}
+
+.card {
+  position: relative;
+  aspect-ratio: 626 / 397;
+  overflow: hidden;
+  border-radius: 4cqw;
+  background: linear-gradient(135deg, #faf5ea, #efe5d2);
+  border: 1px solid #fffdf7;
+  box-shadow: 0 2cqw 4cqw rgba(90, 60, 20, 0.13);
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.5s ease;
+}
+
+.card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 5cqw 7cqw rgba(58, 42, 16, 0.2);
+}
+
+.card > * {
+  position: absolute;
+}
+
+.bg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cat {
+  left: 8.5cqw;
+  top: 7.7cqw;
+  font-size: 2.7cqw;
+  letter-spacing: 0.4cqw;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #111c12;
+}
+
+.cat::after {
+  content: "";
+  display: inline-block;
+  width: 8cqw;
+  height: 1px;
+  background: #b79256;
+  margin-left: 2cqw;
+  vertical-align: middle;
+}
+
+.title {
+  left: 8.5cqw;
+  top: 18cqw;
+  font-size: 6.2cqw;
+  font-weight: 400;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: #111c12;
+  text-shadow: 0 0 2cqw #faf5ea;
+}
+
+.desc {
+  left: 8.5cqw;
+  top: 30cqw;
+  width: 39cqw;
+  font-size: 3.5cqw;
+  line-height: 1.38;
+  color: #2f3b31;
+}
+
+.img {
+  right: 2.5cqw;
+  bottom: 14.5cqw;
+  width: 51cqw;
+  height: 26cqw;
+  object-fit: contain;
+  object-position: right bottom;
+  filter: drop-shadow(0 1.6cqw 1.2cqw rgba(0, 0, 0, 0.45));
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.card:hover .img {
+  transform: translateX(-1.5cqw) scale(1.06);
+}
+
+.bar {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12.6cqw;
+  background: rgba(247, 242, 232, 0.93);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 8.5cqw;
+  font-size: 2.7cqw;
+  font-weight: 600;
+  color: #111c12;
+}
+
+.barInfo {
+  display: inline-flex;
+  align-items: center;
+  text-transform: uppercase;
+}
+
+.barPeople {
+  width: 4cqw;
+  height: 2.7cqw;
+  margin-right: 1.5cqw;
+  fill: #17231b;
+}
+
+.barDot {
+  font-style: normal;
+  color: #b79256;
+  margin: 0 2cqw;
+}
+
+.viewLink {
+  align-self: stretch;
+  width: 38cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  background: #17372a;
+  color: #ddc28b;
+  font-size: 3cqw;
+  font-weight: 500;
+  border-top-left-radius: 10cqw 12cqw;
+  text-decoration: none;
+}
+
+.viewArrow {
+  display: grid;
+  place-items: center;
+  width: 6.4cqw;
+  height: 6.4cqw;
+  border-radius: 50%;
+  background: #cdae72;
+  color: #17231b;
+  font-weight: 400;
+  transition: transform 0.3s ease;
+}
+
+.viewLink:hover .viewArrow {
+  transform: translateX(1cqw);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .img,
+  .viewArrow {
+    transition: none !important;
+  }
+}
